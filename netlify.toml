@@ -1,0 +1,11 @@
+# Netlify settings: the website is the plain files in site/, and the one
+# server-side file for Strava sign-in lives in netlify/functions/.
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"

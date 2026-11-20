@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Sample: Today</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000000; --panel: #151517; --raised: #1f1f23; --line: #2a2a2f;
+    --text: #ffffff; --text-2: #a1a1a8; --green: #22d47b; --track: #33333a;
+    --water: #3ba4ff; --food: #ff8a3d; --sleep: #a08cff; --warn: #ffb020;
+    --cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --body: "Barlow", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 var(--body); }
+  body { -webkit-font-smoothing: antialiased; }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 72px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* top bar */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; }
+  .brand { font: 700 24px/1 var(--cond); letter-spacing: .01em; display: flex; align-items: center; gap: 8px; }
+  .brand .mark { width: 26px; height: 26px; border-radius: 8px; background: var(--green); display: grid; place-items: center; color: #000; font-size: 16px; }
+  .avatar { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--raised); display: grid; place-items: center; font: 600 15px var(--cond); border: 0; color: var(--text); }
+  .avatar::after { content: ""; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--food); border: 2px solid var(--bg); }
+
+  /* tabs */
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tabs a { flex: 1; text-align: center; padding: 14px 0 12px; color: var(--text-2); text-decoration: none;
+    font: 600 16px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; border-bottom: 3px solid transparent; }
+  .tabs a[aria-current] { color: var(--text); border-bottom-color: var(--green); }
+
+  /* chips */
+  .chips { display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto; scrollbar-width: none; background: var(--panel); }
+  .chip { flex: none; padding: 9px 16px; border-radius: 999px; background: var(--raised); color: var(--text-2);
+    border: 2px solid transparent; font: 600 14px var(--body); }
+  .chip[aria-pressed="true"] { border-color: var(--text); color: var(--text); background: transparent; }
+
+  /* scoreboard */
+  .score { padding: 18px 16px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+  .score-row { display: flex; justify-content: space-between; align-items: flex-end; }
+  .side .label { font: 600 15px var(--cond); text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); }
+  .side .big { font: 700 44px/1 var(--cond); }
+  .side .sub { font-size: 13px; color: var(--text-2); }
+  .side.right { text-align: right; }
+  .vs { font: 700 14px var(--cond); color: var(--text-2); padding-bottom: 14px; }
+  .bar { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 999px; background: var(--green); }
+  .score .bar { margin: 14px 0 8px; height: 10px; }
+  .score .hint { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); }
+  .score .hint b { color: var(--text); font-weight: 600; }
+
+  /* notice */
+  .notice { display: flex; gap: 12px; align-items: center; padding: 14px 16px; background: #0c0c0d; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; }
+  .notice .ico { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--warn); color: #000; display: grid; place-items: center; font-weight: 700; }
+  .notice a { color: var(--green); font-weight: 600; text-decoration: none; margin-left: auto; white-space: nowrap; }
+
+  /* matchup rows */
+  .section-title { font: 700 18px var(--cond); text-transform: uppercase; letter-spacing: .05em; padding: 20px 16px 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .section-title small { font: 500 13px var(--body); color: var(--text-2); text-transform: none; letter-spacing: 0; }
+  .rows { display: grid; gap: 4px; }
+  .row { background: var(--panel); padding: 14px 16px; display: grid; gap: 10px; }
+  .row .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .row .name { display: flex; align-items: center; gap: 8px; font: 700 14px var(--cond); letter-spacing: .06em; color: var(--text-2); text-transform: uppercase; }
+  .row .name .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .row .val { font: 700 24px/1 var(--cond); }
+  .row .val .of { color: var(--text-2); font-weight: 600; }
+  .row .val small { font: 500 13px var(--body); color: var(--text-2); margin-left: 3px; }
+  .row .bar { height: 8px; }
+  .row .foot { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); }
+  .won { display: inline-flex; align-items: center; gap: 4px; font: 600 13px var(--body); color: var(--green); }
+
+  /* quick log */
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px; }
+  .qbtn { min-height: 64px; border-radius: 14px; border: 0; background: var(--panel); color: var(--text); font: 600 14px var(--body);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+  .qbtn span { font-size: 20px; }
+  .qbtn:active { background: var(--raised); }
+
+  /* streak */
+  .streak { margin: 16px; padding: 14px 16px; border-radius: 12px; background: var(--panel); display: flex; align-items: center; gap: 14px; }
+  .streak .big { font: 700 36px/1 var(--cond); color: var(--green); }
+  .weeks { display: flex; gap: 5px; margin-top: 6px; }
+  .weeks i { width: 18px; height: 8px; border-radius: 4px; background: var(--green); }
+  .weeks i.off { background: var(--track); }
+  .weeks i.now { background: transparent; outline: 2px solid var(--green); outline-offset: -2px; }
+
+  /* bottom sheet handle */
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; }
+  .sheet > div { max-width: 480px; margin: 0 auto; background: var(--raised); border-radius: 18px 18px 0 0; padding: 8px 16px 16px; }
+  .sheet .handle { width: 44px; height: 5px; border-radius: 3px; background: #55555c; margin: 0 auto 10px; }
+  .sheet .next { display: flex; justify-content: space-between; align-items: center; }
+  .sheet .next b { font: 700 18px var(--cond); }
+  .start { border: 0; border-radius: 999px; padding: 10px 20px; background: var(--green); color: #000; font: 700 15px var(--body); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">⚡</span>PULSE</div>
+    <button class="avatar" aria-label="Profile, 1 update">ME</button>
+  </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <a href="#" aria-current="page">Today</a><a href="#">Train</a><a href="#">Fuel</a><a href="#">Recover</a>
+  </nav>
+
+  <div class="chips" role="group" aria-label="Range">
+    <button class="chip" aria-pressed="true">This week</button>
+    <button class="chip" aria-pressed="false">Last week</button>
+    <button class="chip" aria-pressed="false">Month</button>
+    <button class="chip" aria-pressed="false">Strava</button>
+  </div>
+
+  <section class="score" aria-label="Weekly scoreboard">
+    <div class="score-row">
+      <div class="side"><div class="label">This week</div><div class="big num">620</div><div class="sub">points</div></div>
+      <div class="vs">VS</div>
+      <div class="side right"><div class="label">Goal</div><div class="big num" style="color:var(--text-2)">900</div><div class="sub">to win the week</div></div>
+    </div>
+    <div class="bar" role="progressbar" aria-valuenow="69" aria-valuemin="0" aria-valuemax="100" aria-label="Week progress"><i style="width:69%"></i></div>
+    <div class="hint"><span><b>69%</b> there</span><span>3 days left · <b>2 workouts</b> to win</span></div>
+  </section>
+
+  <div class="notice">
+    <span class="ico" aria-hidden="true">!</span>
+    <span>Connect Strava to import your runs and rides.</span>
+    <a href="#">Connect</a>
+  </div>
+
+  <div class="section-title">Goals <small>actual vs goal</small></div>
+  <div class="rows">
+    <div class="row">
+      <div class="head"><span class="name"><span class="dot" style="background:var(--green)"></span>Workouts</span><span class="val num">3 <span class="of">/ 5</span></span></div>
+      <div class="bar" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-label="Workouts: 3 of 5"><i style="width:60%"></i></div>
+      <div class="foot"><span>this week</span><span>2 to go</span></div>
+    </div>
+    <div class="row">
+      <div class="head"><span class="name"><span class="dot" style="background:var(--green)"></span>Minutes</span><span class="val num">145 <span class="of">/ 150</span></span></div>
+      <div class="bar" role="progressbar" aria-valuenow="97" aria-valuemin="0" aria-valuemax="100" aria-label="Minutes: 145 of 150"><i style="width:97%"></i></div>
+      <div class="foot"><span>min this week</span><span>5 min to go</span></div>
+    </div>
+    <div class="row">
+      <div class="head"><span class="name"><span class="dot" style="background:var(--water)"></span>Water</span><span class="val num">1.8 <span class="of">/ 2.5 L</span></span></div>
+      <div class="bar" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="Water: 1.8 of 2.5 L"><i style="width:72%;background:var(--water)"></i></div>
+      <div class="foot"><span>today</span><span>3 glasses to go</span></div>
+    </div>
+    <div class="row">
+      <div class="head"><span class="name"><span class="dot" style="background:var(--food)"></span>Protein</span><span class="val num">112 <span class="of">/ 120 g</span></span></div>
+      <div class="bar" role="progressbar" aria-valuenow="93" aria-valuemin="0" aria-valuemax="100" aria-label="Protein: 112 of 120 g"><i style="width:93%;background:var(--food)"></i></div>
+      <div class="foot"><span>today</span><span>8 g to go</span></div>
+    </div>
+    <div class="row">
+      <div class="head"><span class="name"><span class="dot" style="background:var(--sleep)"></span>Sleep</span><span class="val num">7h 40 <span class="of">/ 7h 30</span></span></div>
+      <div class="bar" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Sleep: 7h 40 of 7h 30"><i style="width:100%;background:var(--sleep)"></i></div>
+      <div class="foot"><span>nightly avg</span><span class="won">✓ Goal hit</span></div>
+    </div>
+  </div>
+
+  <div class="section-title">Quick log</div>
+  <div class="quick">
+    <button class="qbtn"><span aria-hidden="true">💧</span>+250 ml</button>
+    <button class="qbtn"><span aria-hidden="true">🍽️</span>Meal</button>
+    <button class="qbtn"><span aria-hidden="true">🌙</span>Sleep</button>
+  </div>
+
+  <div class="streak">
+    <div class="big num">6</div>
+    <div>
+      <div style="font-weight:600">weeks won in a row</div>
+      <div class="weeks" aria-hidden="true"><i class="off"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="now"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet">
+  <div>
+    <div class="handle" aria-hidden="true"></div>
+    <div class="next">
+      <div><div style="font-size:13px;color:var(--text-2)">Up next · pre-set</div><b>Full body 30</b></div>
+      <button class="start">Start</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
