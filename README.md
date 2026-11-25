@@ -1,14 +1,14 @@
 # Pulse Fitness Tracker
 
-A phone-friendly website for tracking workouts, goals, food, water, sleep and recovery, with pre-set workouts, automatic workout import from Apple Health (Apple Watch) through a free iPhone Shortcut, and an optional Strava connection. Every week is a game: earn points by hitting your goals and win the week.
+A phone-friendly website for tracking workouts, goals, food, water, sleep and recovery, with pre-set workouts and automatic workout import from Strava (including Apple Watch workouts that sync to Strava). Every week is a game: earn points by hitting your goals and win the week.
 
 - **Today**: weekly scoreboard (points vs. the score you need to win), goal rows with a progress bar each (workouts, minutes, water, protein, sleep), quick-log buttons, a weeks-won streak, and a suggested next workout.
-- **Train**: 10 pre-set workouts to start and tick off exercise by exercise (with a progress bar), manual workout logging, Apple Health import, and your recent workouts.
+- **Train**: 10 pre-set workouts to start and tick off exercise by exercise (with a progress bar), manual workout logging, Strava sync, and your recent workouts.
 - **Fuel**: water with +250/+500 ml buttons, meals with calories and protein, one-tap "add again", and a weekly check grid.
 - **Recover**: last night's sleep, an energy and soreness check-in, a recovery score with advice, and a 7-night sleep chart.
-- **Me** (top-right button): edit your goals, see Apple Health setup steps, export or import a backup.
+- **Me** (top-right button): edit your goals, connect or disconnect Strava, export or import a backup.
 
-Plain HTML, CSS and JavaScript, with no build step. Your logs are saved in your browser on your device. The only server-side code is one small, optional file for Strava sign-in.
+Plain HTML, CSS and JavaScript, with no build step. Your logs are saved in your browser on your device. The only server-side code is one small file for Strava sign-in, because Strava requires a secret key that must never be in a web page.
 
 ## What's in the folder
 
@@ -50,27 +50,9 @@ Run these inside this folder. The first time, choose "Create & configure a new s
 
 You'll get an address like `https://your-site.netlify.app`. Open it on your phone. To get a home-screen icon, use Safari's **Share → Add to Home Screen** (on Android, Chrome's menu → **Add to Home screen**).
 
-## Bring in Apple Watch workouts (free)
+## Connect Strava
 
-Apple only lets apps on the iPhone read Apple Health, so the site uses a Shortcut you build once in Apple's free **Shortcuts** app. It finds your workouts from the last 7 days, puts them in a link, and opens Pulse, which adds any new ones. That includes Apple Watch workouts and anything other apps (Strava, Peloton…) save to Health. Running it again never adds a workout twice, and an import can be undone.
-
-Full step-by-step instructions are built into the site: **Train → Apple Health → Set up**, or **Me → Setup steps**. In short:
-
-1. **Find Workouts** (filter: Start Date is in the last 7 days)
-2. **Repeat with Each**, then inside it:
-   - **Format Date**: Repeat Item's Start Date, as ISO 8601 with time
-   - **Text**: `Formatted Date | Type | Duration | Distance | Active Energy`, using the Repeat Item's details
-3. **Combine Text**: Repeat Results, with New Lines
-4. **URL Encode**
-5. **Text**: `https://pulse-fitness-tracker.netlify.app/#import=`, followed straight away by the URL Encoded Text
-6. **Open URLs**
-7. **Automation tab**: Time of Day, Daily, Run Immediately, then choose the Shortcut
-
-The workouts travel inside the link, after the `#`, which browsers never send to the server, so your Health data stays on your phone. The site understands the different ways iOS writes durations and distances ("32:15", "1 hr, 5 min", "5.2 km", "3.1 mi").
-
-## Optional: connect Strava
-
-Strava's API requires a Strava subscription, so this part is optional. Apple Watch workouts already reach Pulse through Apple Health, and if Strava saves its activities to Apple Health, those come through too. If you do subscribe:
+Strava only lets subscribers create an API application, so you need a Strava subscription for this. To get Apple Watch workouts into Strava automatically, in the Strava iPhone app turn on the Apple Health connection (Settings → Applications, Services, and Devices → Health).
 
 1. Go to <https://www.strava.com/settings/api> and create an API application. Any name works; for **Website**, enter your Netlify address.
 2. Set **Authorization Callback Domain** to your Netlify domain only, e.g. `your-site.netlify.app` (no `https://`).
