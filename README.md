@@ -1,4 +1,4 @@
-# Pulse: fitness tracker website
+# Pulse Fitness Tracker
 
 A phone-friendly website for tracking workouts, goals, food, water, sleep and recovery, with pre-set workouts, automatic workout import from Apple Health (Apple Watch) through a free iPhone Shortcut, and an optional Strava connection. Every week is a game: earn points by hitting your goals and win the week.
 
@@ -62,7 +62,7 @@ Full step-by-step instructions are built into the site: **Train → Apple Health
    - **Text**: `Formatted Date | Type | Duration | Distance | Active Energy`, using the Repeat Item's details
 3. **Combine Text**: Repeat Results, with New Lines
 4. **URL Encode**
-5. **Text**: `https://agent-jam.netlify.app/#import=`, followed straight away by the URL Encoded Text
+5. **Text**: `https://pulse-fitness-tracker.netlify.app/#import=`, followed straight away by the URL Encoded Text
 6. **Open URLs**
 7. **Automation tab**: Time of Day, Daily, Run Immediately, then choose the Shortcut
 
