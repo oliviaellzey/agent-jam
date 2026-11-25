@@ -36,6 +36,7 @@ export function emptyState() {
     sleep: {}, // { 'YYYY-MM-DD' (morning of): { hours, quality 1-5 } }
     checkins: {}, // { 'YYYY-MM-DD': { energy 1-5, soreness 1-5 } }
     strava: { lastSync: null, lastActivityDate: null },
+    health: { lastImport: null, imported: 0 },
   };
 }
 
@@ -47,6 +48,7 @@ export function normalise(s) {
   for (const k of ['workouts', 'meals']) if (!Array.isArray(out[k])) out[k] = [];
   for (const k of ['water', 'sleep', 'checkins']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   out.strava = { ...base.strava, ...(out.strava || {}) };
+  out.health = { ...base.health, ...(out.health || {}) };
   return out;
 }
 
@@ -186,6 +188,135 @@ export function mergeStrava(s, activities) {
       added++;
     }
     if (!s.strava.lastActivityDate || a.date > s.strava.lastActivityDate) s.strava.lastActivityDate = a.date;
+  }
+  return { added, linked };
+}
+
+// ---- Apple Health (via an iPhone Shortcut) ----
+// The Shortcut sends one workout per line:  START | TYPE | DURATION | DISTANCE | ENERGY
+// e.g. "2026-11-24T07:30:00-08:00 | Running | 32:15 | 5.21 km | 312 kcal"
+// Shortcuts formats values differently by iOS version and language, so parsing is forgiving.
+
+/** "1,800" → 1800, "5,2" → 5.2, "1.234,5" → 1234.5 */
+export function toNumber(str) {
+  let s = String(str).replace(/\s/g, '');
+  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (/,\d{3}(?!\d)/.test(s) && !/,\d{1,2}$/.test(s)) s = s.replace(/,/g, '');
+  else s = s.replace(',', '.');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Minutes from "32:15", "1:02:30", "1 hr, 5 min", "45 min", "3600 s", or a bare number of minutes. */
+export function parseDuration(str) {
+  const s = String(str ?? '').toLowerCase().trim();
+  if (!s) return null;
+  let min = null;
+  const clock = s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (clock) {
+    min = clock[3] != null ? +clock[1] * 60 + +clock[2] + +clock[3] / 60 : +clock[1] + +clock[2] / 60;
+  } else {
+    const re = /(\d[\d.,]*)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b/g;
+    let m;
+    let total = 0;
+    let found = false;
+    while ((m = re.exec(s))) {
+      const v = toNumber(m[1]) || 0;
+      const u = m[2][0];
+      total += u === 'h' ? v * 60 : u === 's' ? v / 60 : v;
+      found = true;
+    }
+    if (found) min = total;
+    else if (/^\d[\d.,]*$/.test(s)) min = toNumber(s);
+  }
+  return min && min > 0 ? Math.max(1, Math.round(min)) : null;
+}
+
+const DIST_TO_KM = { km: 1, kilometer: 1, kilometre: 1, mi: 1.609344, mile: 1.609344, m: 0.001, meter: 0.001, metre: 0.001, yd: 0.0009144, yard: 0.0009144, ft: 0.0003048, feet: 0.0003048, foot: 0.0003048 };
+/** Kilometres from "5.21 km", "3.1 mi", "5,200 m"; a bare number is taken as km. */
+export function parseDistance(str) {
+  const s = String(str ?? '').toLowerCase().trim();
+  const m = s.match(/(\d[\d.,]*)\s*([a-z]*)/);
+  if (!m) return null;
+  const v = toNumber(m[1]);
+  const unit = Object.keys(DIST_TO_KM).find((u) => m[2] === u || m[2] === `${u}s`) || (m[2] ? null : 'km');
+  if (!v || !unit) return null;
+  return Math.round(v * DIST_TO_KM[unit] * 100) / 100;
+}
+
+/** Kilocalories from "312 kcal", "312 Cal", "1306 kJ". */
+export function parseEnergy(str) {
+  const s = String(str ?? '').toLowerCase().trim();
+  const m = s.match(/(\d[\d.,]*)\s*(kcal|cal|kj)?/);
+  if (!m) return null;
+  const v = toNumber(m[1]);
+  if (!v) return null;
+  return Math.round(m[2] === 'kj' ? v / 4.184 : v);
+}
+
+const HEALTH_TYPES = [
+  [/run/, 'run'], [/cycl|bik|ride|spin/, 'ride'], [/swim/, 'swim'], [/hik/, 'hike'], [/walk/, 'walk'],
+  [/strength|weight|core|functional/, 'strength'], [/hiit|interval|cross|boot|kickbox|mixed cardio/, 'hiit'],
+  [/yoga|pilates|mobility|flexib|cooldown|mind|stretch|tai chi/, 'mobility'], [/row/, 'row'],
+];
+export function healthType(name) {
+  const s = String(name ?? '').replace(/^HKWorkoutActivityType/i, '').toLowerCase();
+  return (HEALTH_TYPES.find(([re]) => re.test(s)) || [null, 'other'])[1];
+}
+const tidyName = (name) => String(name ?? '').replace(/^HKWorkoutActivityType/i, '').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+
+/** Turn the Shortcut's text into workouts. Returns { workouts, skipped }. */
+export function parseHealthText(text) {
+  const workouts = [];
+  let skipped = 0;
+  const lines = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 500);
+  for (const line of lines) {
+    const [start = '', type = '', duration = '', distance = '', energy = ''] = line.split('|').map((p) => p.trim());
+    let date = (start.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
+    let time = (start.match(/\d{4}-\d{2}-\d{2}[T ](\d{2}:\d{2})/) || [])[1] || null;
+    if (!date) { // fall back to whatever date format the phone used
+      const d = new Date(start.replace(/ at /i, ' '));
+      if (!Number.isNaN(d.getTime())) {
+        date = today(d);
+        time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+    }
+    const durationMin = parseDuration(duration);
+    if (!date || !durationMin) { skipped++; continue; }
+    const t = healthType(type);
+    workouts.push({
+      healthKey: `${date}${time ? `T${time}` : ''}|${t}|${durationMin}`,
+      date,
+      type: t,
+      title: tidyName(type) || 'Workout',
+      durationMin,
+      distanceKm: parseDistance(distance),
+      kcal: parseEnergy(energy),
+    });
+  }
+  return { workouts, skipped };
+}
+
+/**
+ * Add Apple Health workouts. Ones already imported are skipped. One on the same day
+ * and type as a workout already here (logged by you, or from Strava) is linked to it
+ * instead of being added twice.
+ */
+export function mergeHealth(s, list) {
+  let added = 0;
+  let linked = 0;
+  for (const h of list) {
+    if (s.workouts.some((w) => w.healthKey === h.healthKey)) continue;
+    const match = s.workouts.find((w) => !w.healthKey && w.date === h.date && w.type === h.type);
+    if (match) {
+      match.healthKey = h.healthKey;
+      if (match.distanceKm == null && h.distanceKm != null) match.distanceKm = h.distanceKm;
+      if (match.kcal == null && h.kcal != null) match.kcal = h.kcal;
+      linked++;
+    } else {
+      s.workouts.push({ id: uid(), source: 'health', ...h });
+      added++;
+    }
   }
   return { added, linked };
 }

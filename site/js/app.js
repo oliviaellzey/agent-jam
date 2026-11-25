@@ -1,6 +1,7 @@
 import {
   today, addDays, weekStart, weekday, weekSummary, weekStreak, recentWeeks, recovery, RECOVERY_TEXT,
   suggestPreset, mergeStrava, normalise, emptyState, uid, waterOn, proteinOn, kcalOn, POINTS, WIN_SHARE,
+  parseHealthText, mergeHealth,
 } from './logic.js';
 import { PRESETS, TYPES } from './presets.js';
 
@@ -51,6 +52,7 @@ const ui = {
   strava: { configured: null, connected: false, athlete: null },
   syncing: false,
   notice: null, // { kind: 'ok'|'err', text }
+  undo: null, // saved workouts before the last Apple Health import
   flash: null, // goal row key to flash once
 };
 
@@ -114,11 +116,14 @@ function renderToday() {
   else if (w.workoutsToGo > 0) hint = `${plural(w.daysLeft, 'day')} left · <b>${plural(w.workoutsToGo, 'workout')}</b> to go`;
   else hint = `${plural(w.daysLeft, 'day')} left · <b>${w.goalPoints - w.points} pts</b> to win`;
 
-  const notice = ui.notice
-    ? `<div class="notice ${ui.notice.kind}" role="status"><span class="ico" aria-hidden="true">${ui.notice.kind === 'ok' ? '✓' : '!'}</span><span>${esc(ui.notice.text)}</span><button class="act" data-action="dismiss-notice">OK</button></div>`
-    : !ui.strava.connected
-      ? `<div class="notice"><span class="ico" aria-hidden="true">!</span><span>Connect Strava to import your runs and rides.</span><button class="act" data-action="strava-connect">Connect</button></div>`
-      : '';
+  let notice = '';
+  if (ui.notice) {
+    notice = `<div class="notice ${ui.notice.kind}" role="status"><span class="ico" aria-hidden="true">${ui.notice.kind === 'ok' ? '✓' : '!'}</span><span>${esc(ui.notice.text)}</span>${ui.undo ? '<button class="act" data-action="undo-import">Undo</button>' : ''}<button class="act" data-action="dismiss-notice">OK</button></div>`;
+  } else if (ui.strava.configured && !ui.strava.connected) {
+    notice = '<div class="notice"><span class="ico" aria-hidden="true">!</span><span>Connect Strava to import your runs and rides.</span><button class="act" data-action="strava-connect">Connect</button></div>';
+  } else if (!ui.strava.connected && !S.health.lastImport) {
+    notice = '<div class="notice"><span class="ico" aria-hidden="true">!</span><span>Bring in your Apple Watch workouts automatically.</span><button class="act" data-action="health-setup">Set up</button></div>';
+  }
 
   return `
   <div class="chips" role="group" aria-label="Week">
@@ -182,7 +187,7 @@ function workoutItem(w) {
   return `<li><button class="item" data-action="open-workout" data-id="${esc(w.id)}" aria-label="${esc(w.title || label)}, ${esc(bits)}">
     <span class="ico" aria-hidden="true">${icon}</span>
     <span class="grow"><div class="title">${esc(w.title || label)}</div><div class="sub">${esc(bits)}</div></span>
-    ${w.stravaId ? '<span class="tag strava">via Strava</span>' : ''}
+    ${w.stravaId ? '<span class="tag strava">via Strava</span>' : w.healthKey ? '<span class="tag health">Apple Health</span>' : ''}
   </button></li>`;
 }
 
@@ -198,6 +203,17 @@ function stravaCard() {
   const last = S.strava.lastSync ? `Last synced ${new Date(S.strava.lastSync).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : 'Not synced yet';
   return `<div class="card card-row"><div class="grow"><h3>Strava <span class="tag strava">Connected</span></h3><div class="small muted">${esc(s.athlete?.name ? `${s.athlete.name} · ` : '')}${last}</div></div>
     <button class="btn" data-action="strava-sync" ${ui.syncing ? 'disabled' : ''}>${ui.syncing ? 'Syncing…' : 'Sync'}</button></div>`;
+}
+
+function healthCard() {
+  const h = S.health;
+  if (!h.lastImport) {
+    return `<div class="card card-row"><div class="grow"><h3>Apple Health</h3><div class="small muted">Send your Apple Watch and Health workouts here with an iPhone Shortcut. Free, about 10 minutes to set up.</div></div>
+      <button class="btn primary" data-action="health-setup">Set up</button></div>`;
+  }
+  const when = new Date(h.lastImport).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return `<div class="card card-row"><div class="grow"><h3>Apple Health <span class="tag health">On</span></h3><div class="small muted">Last import ${esc(when)} · ${plural(h.imported, 'workout')} so far</div></div>
+    <button class="btn" data-action="health-setup">Steps</button></div>`;
 }
 
 function renderTrain() {
@@ -220,8 +236,9 @@ function renderTrain() {
     </div>`).join('')}
   </div>
 
-  <h2 class="section-title">Strava</h2>
-  ${stravaCard()}
+  <h2 class="section-title">Apple Health</h2>
+  ${healthCard()}
+  ${ui.strava.configured ? `<h2 class="section-title">Strava</h2>${stravaCard()}` : ''}
 
   <h2 class="section-title">Recent workouts <small>${S.workouts.length} total</small></h2>
   ${recent.length ? `<ul class="list">${recent.map(workoutItem).join('')}</ul>` : '<div class="empty">No workouts yet. Start a pre-set workout or log one.</div>'}`;
@@ -348,11 +365,12 @@ function render() {
   if (document.querySelector('.tabs a[aria-current]')) document.querySelector('.tabs a[aria-current]').setAttribute('aria-current', 'page');
   $('#view').innerHTML = VIEWS[ui.tab]();
   renderUpNext();
-  $('#profile-btn').classList.toggle('dot', Boolean(ui.notice));
+  $('#profile-btn').classList.toggle('has-update', Boolean(ui.notice));
   if (ui.flash) setTimeout(() => { $(`[data-row="${ui.flash}"]`)?.classList.remove('flash'); ui.flash = null; }, 900);
 }
 
 function route() {
+  if (handleHealthImport()) { ui.tab = 'today'; render(); window.scrollTo(0, 0); return; }
   const tab = location.hash.replace('#', '');
   ui.tab = VIEWS[tab] ? tab : 'today';
   render();
@@ -400,7 +418,7 @@ function workoutForm(w = {}) {
   const editing = Boolean(w.id);
   openSheet(editing ? 'Edit workout' : 'Log a workout', `
     <form class="form" data-form="workout">
-      ${w.stravaId ? '<p class="small muted" style="margin:0">Imported from Strava. Your edits are kept on future syncs.</p>' : ''}
+      ${w.stravaId || w.healthKey ? `<p class="small muted" style="margin:0">Imported from ${w.stravaId ? 'Strava' : 'Apple Health'}. Your edits are kept on future imports.</p>` : ''}
       <div class="two">
         <label>Type<select name="type">${typeOptions(w.type || 'strength')}</select></label>
         <label>Date<input type="date" name="date" required value="${esc(w.date || today())}" max="${today()}"></label>
@@ -534,12 +552,14 @@ function profileSheet() {
       <button class="btn primary block">Save goals</button>
     </form>
 
-    <h2 class="section-title" style="padding:24px 0 10px">Strava</h2>
+    <h2 class="section-title" style="padding:24px 0 10px">Apple Health</h2>
+    <div class="panel card-row"><div class="grow small muted">${S.health.lastImport ? `Last import ${esc(new Date(S.health.lastImport).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }))}` : 'Not set up yet'}</div><button type="button" class="btn" data-action="health-setup">Setup steps</button></div>
+
+    ${!s.configured ? '' : `<h2 class="section-title" style="padding:24px 0 10px">Strava</h2>
     <div class="panel">
-      ${!s.configured ? '<div class="small muted">Not set up on this website yet (see the README).</div>'
-        : s.connected ? `<div class="card-row"><div class="grow small">Connected${s.athlete?.name ? ` as <b>${esc(s.athlete.name)}</b>` : ''}</div><button type="button" class="btn danger" data-action="strava-disconnect">Disconnect</button></div>`
+      ${s.connected ? `<div class="card-row"><div class="grow small">Connected${s.athlete?.name ? ` as <b>${esc(s.athlete.name)}</b>` : ''}</div><button type="button" class="btn danger" data-action="strava-disconnect">Disconnect</button></div>`
           : '<button type="button" class="btn strava block" data-action="strava-connect">Connect with Strava</button>'}
-    </div>
+    </div>`}
 
     <h2 class="section-title" style="padding:24px 0 10px">Your data</h2>
     <div class="panel small muted" style="margin-bottom:10px">Everything you log is saved in this browser on this device. Export a backup to move it to another phone or browser.</div>
@@ -581,6 +601,73 @@ function howPointsSheet() {
     <div class="panel small num">
       Workouts ${b.workouts} · Minutes ${b.minutes} · Water ${b.water} · Protein ${b.protein} · Sleep ${b.sleep} = <b>${w.points}</b>
     </div>`);
+}
+
+// ---------------------------------------------------------------- Apple Health
+const importLink = () => `${location.origin}/#import=`;
+
+function healthSetupSheet() {
+  const step = (n, title, body) => `<li class="step"><span class="n">${n}</span><div><b>${title}</b>${body}</div></li>`;
+  const pill = (t) => `<span class="pill">${t}</span>`;
+  openSheet('Apple Health setup', `
+    <p class="small muted" style="margin-top:0">You'll build a small Shortcut on your iPhone that sends your last 7 days of workouts from Apple Health to Pulse. Do this on your iPhone, in the <b>Shortcuts</b> app (it comes with iOS). Workouts already sent are never added twice.</p>
+    <h3 class="sub-h">Part 1: build the Shortcut</h3>
+    <ol class="steps">
+      ${step(1, 'Start a new Shortcut', `<p>Open <b>Shortcuts</b>, tap the <b>Shortcuts</b> tab, then <b>+</b> at the top right. Tap the name at the top and call it ${pill('Send to Pulse')}.</p>`)}
+      ${step(2, 'Find your workouts', `<p>Tap <b>Search Actions</b>, type ${pill('Find Workouts')} and tap it. Tap <b>Add Filter</b> and set it to ${pill('Start Date')} ${pill('is in the last')} ${pill('7 days')}.</p><p class="muted">The first time, iPhone asks to let Shortcuts read Health workouts: tap Allow.</p>`)}
+      ${step(3, 'Go through each workout', `<p>Search for ${pill('Repeat with Each')} and add it. It fills in <b>Workouts</b> by itself.</p>`)}
+      ${step(4, 'Format the start time', `<p>Inside the repeat (between <b>Repeat</b> and <b>End Repeat</b>), add ${pill('Format Date')}. Tap its date, choose <b>Repeat Item</b>, then tap <b>Repeat Item</b> again and pick <b>Start Date</b>. Tap <b>Date Format</b> and choose ${pill('ISO 8601')}, with <b>Include ISO 8601 Time</b> on.</p>`)}
+      ${step(5, 'Write one line per workout', `<p>Still inside the repeat, add ${pill('Text')}. In the text box, insert these, with a space, a <b>|</b> and a space between each:</p>
+        <p>${pill('Formatted Date')} | ${pill('Repeat Item → Type')} | ${pill('Repeat Item → Duration')} | ${pill('Repeat Item → Distance')} | ${pill('Repeat Item → Active Energy')}</p>
+        <p class="muted">To insert one: tap the box, tap <b>Repeat Item</b> in the bar above the keyboard, then tap the inserted <b>Repeat Item</b> and pick the detail (Type, Duration…). If Distance or Energy aren't listed, leave them out but keep the | between.</p>`)}
+      ${step(6, 'Join the lines', `<p><b>Below End Repeat</b>, add ${pill('Combine Text')}. Set it to <b>Repeat Results</b>, combined with <b>New Lines</b>.</p>`)}
+      ${step(7, 'Make it safe for a link', `<p>Add ${pill('URL Encode')}. It uses <b>Combined Text</b> by itself.</p>`)}
+      ${step(8, 'Build the link to Pulse', `<p>Add ${pill('Text')}. Paste this, then insert <b>URL Encoded Text</b> straight after it, with no space:</p>
+        <div class="copy-box"><code id="import-link">${esc(importLink())}</code><button type="button" class="btn" data-action="copy-link">Copy</button></div>`)}
+      ${step(9, 'Open it', `<p>Add ${pill('Open URLs')}. It uses the <b>Text</b> from step 8 by itself. Tap <b>Done</b>.</p>`)}
+    </ol>
+    <h3 class="sub-h">Part 2: try it</h3>
+    <ol class="steps">
+      ${step(10, 'Run it once', `<p>Tap the <b>Send to Pulse</b> tile. Safari opens Pulse and shows <b>"Apple Health: … new workouts"</b> at the top of Today. If something looks wrong, tap <b>Undo</b>.</p>`)}
+    </ol>
+    <h3 class="sub-h">Part 3: make it automatic</h3>
+    <ol class="steps">
+      ${step(11, 'Run it every day', `<p>In Shortcuts, tap the <b>Automation</b> tab, then <b>+</b> (or <b>New Automation</b>). Choose <b>Time of Day</b>, pick a time such as ${pill('9:00 PM')} and <b>Daily</b>, and choose <b>Run Immediately</b>. Tap <b>Next</b>, then pick <b>Send to Pulse</b>.</p><p class="muted">Pulse then opens briefly each evening and adds the day's workouts. Your data stays on your phone: the workouts go into the link itself, not to any server.</p>`)}
+    </ol>
+    <p class="small muted">Menus differ a little between iOS versions. If a step doesn't match your screen, open Pulse's README or ask whoever set up the site.</p>
+    <button type="button" class="btn block" data-action="close-sheet">Done</button>`);
+}
+
+/** Handle a link from the Shortcut: /#import=<encoded lines>. Returns true if one was handled. */
+function handleHealthImport() {
+  if (!location.hash.startsWith('#import=')) return false;
+  let text = '';
+  try { text = decodeURIComponent(location.hash.slice('#import='.length).replace(/\+/g, '%20')); } catch { text = ''; }
+  history.replaceState(null, '', `${location.pathname}${location.search}#today`);
+  const { workouts, skipped } = parseHealthText(text);
+  if (!workouts.length) {
+    ui.undo = null;
+    ui.notice = text.trim()
+      ? { kind: 'err', text: `Apple Health: couldn't read the workouts sent (${plural(skipped, 'line')}). Check steps 4–5 of the setup.` }
+      : { kind: 'ok', text: 'Apple Health: no workouts in the last 7 days.' };
+    S.health.lastImport = new Date().toISOString();
+    save();
+    return true;
+  }
+  const backup = JSON.stringify({ workouts: S.workouts, health: S.health });
+  const before = snapshot();
+  const { added, linked } = mergeHealth(S, workouts);
+  S.health.lastImport = new Date().toISOString();
+  S.health.imported += added;
+  ui.undo = added || linked ? backup : null;
+  ui.notice = {
+    kind: 'ok',
+    text: added || linked
+      ? `Apple Health: ${plural(added, 'new workout')}${linked ? `, ${linked} matched to ones already here` : ''}.`
+      : 'Apple Health: everything is already up to date.',
+  };
+  commit(added ? before : null);
+  return true;
 }
 
 // ---------------------------------------------------------------- Strava
@@ -634,7 +721,22 @@ const actions = {
   'close-sheet': closeSheet,
   profile: profileSheet,
   'how-points': howPointsSheet,
-  'dismiss-notice': () => { ui.notice = null; render(); },
+  'dismiss-notice': () => { ui.notice = null; ui.undo = null; render(); },
+  'health-setup': healthSetupSheet,
+  'copy-link': async () => {
+    try { await navigator.clipboard.writeText(importLink()); toast('Link copied'); } catch {
+      const r = document.createRange(); r.selectNodeContents($('#import-link'));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      toast('Press and hold to copy');
+    }
+  },
+  'undo-import': () => {
+    if (!ui.undo) return;
+    const prev = JSON.parse(ui.undo);
+    S.workouts = prev.workouts; S.health = prev.health;
+    ui.undo = null; ui.notice = null;
+    commit(); toast('Import undone');
+  },
   period: (el) => { ui.period = el.dataset.value; render(); },
   'train-filter': (el) => { ui.trainFilter = el.dataset.value; render(); },
   water: (el) => {
