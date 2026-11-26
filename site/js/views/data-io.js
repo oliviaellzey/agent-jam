@@ -6,9 +6,16 @@ import { buildCsvs } from '../io.js';
 import { loadDemoData } from '../demo.js';
 import { render as rerender } from '../app.js';
 
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
 export function exportPanel() {
   const n = store.t.workouts.length;
-  return `<h2 class="section-title">Your data</h2>
+  return `<h2 class="section-title">Install on your phone</h2>
+  <div class="card small">
+    ${installed() ? '<p style="margin:0">✓ You\'re using the installed app.</p>' : `<p style="margin-top:0"><b>iPhone:</b> in Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. <b>Android:</b> Chrome menu → <b>Install app</b>. Pulse then opens full screen and works offline.</p>`}
+    <p class="muted" style="margin-bottom:0">On iPhone, the home-screen app keeps its own copy of your data, separate from Safari. To move what you've logged, tap <b>Export backup</b> in Safari, then <b>Import backup</b> in the installed app. Installed apps are also protected from Safari clearing site data after weeks of not visiting.</p>
+  </div>
+  <h2 class="section-title">Your data</h2>
   <div class="card">
     <p class="small muted" style="margin-top:0">Everything is stored on this device only (${n} workout${n === 1 ? '' : 's'}). Export a backup now and then, and to move to another phone or browser.</p>
     <div class="btn-row" style="margin-top:0">

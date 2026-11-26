@@ -101,6 +101,11 @@ async function start() {
   render();
   stravaView.init(); // checks Strava in the background, re-renders when done
 }
+// Offline support (skipped on localhost test servers that opt out with ?nosw).
+if ('serviceWorker' in navigator && !location.search.includes('nosw')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('Service worker not registered', e)));
+}
+
 start().catch((err) => {
   console.error(err);
   $('#view').innerHTML = `<p class="empty">Pulse couldn't start: ${err.message}</p>`;
