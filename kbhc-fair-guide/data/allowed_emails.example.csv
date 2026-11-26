@@ -1,0 +1,3 @@
+kind,value,note
+domain,kellogg.northwestern.edu,Kellogg students
+email,organizer@example.edu,Example: one extra person (rename this file to allowed_emails.csv to sync it)

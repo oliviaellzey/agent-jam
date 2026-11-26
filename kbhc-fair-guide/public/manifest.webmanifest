@@ -1,0 +1,16 @@
+{
+  "name": "KBHC 2027 Startup & Growth Fair Student Guide",
+  "short_name": "KBHC Fair",
+  "description": "Browse startups, star favorites and find every booth at the KBHC Startup & Growth Fair.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf8fc",
+  "theme_color": "#4E2A84",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

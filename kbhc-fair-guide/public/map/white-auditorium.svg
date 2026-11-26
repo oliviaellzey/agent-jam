@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" role="img" aria-label="Floor map of White Auditorium">
+  <!-- GENERIC PLACEHOLDER LAYOUT. Replace with the real 2027 floor plan.
+       Rules: every booth/table is one shape with id="booth-<number>" and class="booth".
+       Landmarks use class="landmark"; text labels use class="map-label". Numbers are drawn by the site. -->
+  <rect class="map-room" x="20" y="20" width="960" height="660" rx="28"/>
+  <g class="landmarks">
+    <rect class="landmark landmark-stage" x="320" y="40" width="360" height="78" rx="14"/>
+    <text class="map-label" x="500" y="74" text-anchor="middle">Showcase stage</text>
+    <text class="map-label map-label-sm" x="500" y="98" text-anchor="middle">Healthcare Startup Showcase</text>
+    <rect class="landmark" x="400" y="586" width="200" height="40" rx="10"/>
+    <text class="map-label" x="500" y="612" text-anchor="middle">Registration</text>
+    <rect class="landmark" x="160" y="572" width="170" height="68" rx="12"/>
+    <text class="map-label" x="245" y="611" text-anchor="middle">Reception &amp; coffee</text>
+    <rect class="landmark" x="670" y="572" width="170" height="68" rx="12"/>
+    <text class="map-label" x="755" y="604" text-anchor="middle">Restrooms</text>
+    <text class="map-label map-label-sm" x="755" y="624" text-anchor="middle">(outside, to the right)</text>
+    <rect class="landmark-door" x="440" y="672" width="120" height="16" rx="4"/>
+    <text class="map-label" x="500" y="710" text-anchor="middle">Main entrance</text>
+  </g>
+  <g class="booths">
+    <rect class="booth" id="booth-1" x="44" y="510" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-2" x="44" y="448" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-3" x="44" y="386" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-4" x="44" y="324" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-5" x="44" y="262" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-6" x="44" y="200" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-7" x="44" y="138" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-8" x="44" y="76" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-9" x="220" y="176" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-10" x="314" y="176" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-11" x="408" y="176" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-12" x="502" y="176" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-13" x="596" y="176" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-14" x="690" y="176" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-15" x="690" y="232" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-16" x="596" y="232" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-17" x="502" y="232" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-18" x="408" y="232" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-19" x="314" y="232" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-20" x="220" y="232" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-21" x="220" y="380" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-22" x="314" y="380" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-23" x="408" y="380" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-24" x="502" y="380" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-25" x="596" y="380" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-26" x="690" y="380" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-27" x="690" y="436" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-28" x="596" y="436" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-29" x="502" y="436" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-30" x="408" y="436" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-31" x="314" y="436" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-32" x="220" y="436" width="86" height="52" rx="10"/>
+    <rect class="booth" id="booth-33" x="890" y="76" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-34" x="890" y="138" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-35" x="890" y="200" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-36" x="890" y="262" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-37" x="890" y="324" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-38" x="890" y="386" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-39" x="890" y="448" width="66" height="52" rx="10"/>
+    <rect class="booth" id="booth-40" x="890" y="510" width="66" height="52" rx="10"/>
+  </g>
+</svg>
