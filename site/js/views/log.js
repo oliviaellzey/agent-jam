@@ -4,7 +4,7 @@ import { store } from '../data.js';
 import { esc, openSheet, closeSheet, toast, fmtDate, fmtShort, $ } from '../ui.js';
 import { units } from '../fmt.js';
 import { today } from '../dates.js';
-import { lastSession, lastStrengthWorkout, workoutDetail, templateDetail, saveStrengthWorkout } from '../queries.js';
+import { lastSession, lastStrengthWorkout, workoutDetail, templateDetail, saveStrengthWorkout, saveTemplate, templateFromWorkout } from '../queries.js';
 import { render as rerender, go } from '../app.js';
 
 const DRAFT_KEY = 'pulse.draft';
@@ -234,7 +234,8 @@ function finishSheet() {
       <label>How did it feel?<textarea name="notes" placeholder="Optional notes">${esc(draft.notes)}</textarea></label>
       <div class="form-error" role="alert"></div>
       <button class="btn primary block big">${draft.id ? 'Save changes' : 'Save workout'}</button>
-      ${draft.id ? `<button type="button" class="btn danger block" data-action="log-delete" data-id="${draft.id}">Delete workout</button>` : ''}
+      ${draft.id ? `<button type="button" class="btn block" data-action="log-save-template" data-id="${draft.id}">Save as template</button>
+      <button type="button" class="btn danger block" data-action="log-delete" data-id="${draft.id}">Delete workout</button>` : ''}
     </form>`, {
     finish: (f) => {
       Object.assign(draft, { duration_min: f.duration_min, overall_rpe: f.overall_rpe, notes: f.notes });
@@ -296,6 +297,14 @@ export const actions = {
     if (!confirm('Discard this workout? Nothing will be saved.')) return;
     clearDraft();
     go('#train');
+  },
+  'log-save-template': (el) => {
+    const fromW = templateFromWorkout(store, Number(el.dataset.id));
+    const name = prompt('Template name', fromW.name);
+    if (name == null) return;
+    const tpl = saveTemplate(store, { ...fromW, name });
+    closeSheet();
+    toast(`Saved template "${tpl.name}"`);
   },
   'log-delete': (el) => {
     if (!confirm('Delete this workout? This cannot be undone.')) return;

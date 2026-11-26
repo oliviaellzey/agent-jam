@@ -147,3 +147,22 @@ test('latest records across exercises, newest first, one per exercise per day', 
   assert.deepEqual(latestRecords(s, { since: '2026-11-10' }).map((x) => x.exercise), ['Back Squat']);
   assert.equal(setsByExercise(s).get(exId(s, 'Bench Press')).length, 3);
 });
+
+import { saveTemplate, templateFromWorkout } from '../site/js/queries.js';
+
+test('templates: save from a workout, edit and reorder, refuse bad input', async () => {
+  const s = await fresh();
+  const { workout } = saveStrengthWorkout(s, draftOf(s, '2026-11-16', [['Bench Press', [['100', '5'], ['100', '5'], ['100', '4']]], ['Pull-Up', [['0', '8'], ['0', '8']]]], { name: 'Push/Pull' }), toKgLb);
+  const fromW = templateFromWorkout(s, workout.id);
+  assert.equal(fromW.name, 'Push/Pull');
+  assert.deepEqual(fromW.items.map((i) => [i.target_sets, i.target_reps]), [[3, 5], [2, 8]]);
+  const tpl = saveTemplate(s, fromW);
+  assert.equal(templateDetail(s, tpl.id).items.length, 2);
+  saveTemplate(s, { id: tpl.id, name: 'Push/Pull v2', items: [...fromW.items].reverse() });
+  const d = templateDetail(s, tpl.id);
+  assert.equal(d.name, 'Push/Pull v2');
+  assert.equal(d.items[0].exercise.name, 'Pull-Up');
+  assert.equal(s.t.template_exercises.filter((te) => te.template_id === tpl.id).length, 2);
+  assert.throws(() => saveTemplate(s, { name: '', items: fromW.items }), /name/);
+  assert.throws(() => saveTemplate(s, { name: 'Empty', items: [] }), /at least one/);
+});

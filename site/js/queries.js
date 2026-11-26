@@ -239,3 +239,29 @@ export function latestRecords(store, { since = '0000-01-01', limit = 3 } = {}) {
   }
   return out.sort((a, b) => b.date.localeCompare(a.date) || (b.e1rm ?? 0) - (a.e1rm ?? 0)).slice(0, limit);
 }
+
+/**
+ * Create or replace a template. items: [{ exercise_id, target_sets, target_reps }] in order.
+ * Validates everything before writing.
+ */
+export function saveTemplate(store, { id = null, name, notes = null, items }) {
+  if (!String(name || '').trim()) throw new Error('Give the template a name');
+  if (!items.length) throw new Error('Add at least one exercise');
+  for (const it of items) if (!store.get('exercises', it.exercise_id)) throw new Error('An exercise in this template no longer exists');
+  const tpl = id && store.get('templates', id) ? store.update('templates', id, { name, notes }) : store.insert('templates', { name, notes });
+  for (const te of store.where('template_exercises', 'template_id', tpl.id)) store.remove('template_exercises', te.id);
+  items.forEach((it, position) => store.insert('template_exercises', { template_id: tpl.id, exercise_id: it.exercise_id, position, target_sets: it.target_sets || null, target_reps: it.target_reps || null }));
+  return tpl;
+}
+
+/** Template items from a logged workout: each exercise with its set count and most common reps. */
+export function templateFromWorkout(store, workoutId) {
+  const w = workoutDetail(store, workoutId);
+  if (!w) return null;
+  const items = w.exercises.map((we) => {
+    const reps = we.sets.map((s) => s.reps);
+    const mode = reps.sort((a, b) => reps.filter((r) => r === b).length - reps.filter((r) => r === a).length)[0] ?? null;
+    return { exercise_id: we.exercise_id, target_sets: we.sets.length || null, target_reps: mode };
+  });
+  return { name: w.name || `Workout ${w.date}`, items };
+}
