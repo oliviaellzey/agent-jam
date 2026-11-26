@@ -2,6 +2,7 @@
 // Routes look like #name, #name/arg or #name/arg?key=value.
 
 import { $, initSheet, closeSheet, toast } from './ui.js';
+import { initData } from './data.js';
 import * as today from './views/today.js';
 import * as train from './views/train.js';
 import * as fuel from './views/fuel.js';
@@ -88,6 +89,7 @@ window.addEventListener('hashchange', route);
 initSheet();
 
 async function start() {
+  await initData();
   for (const [mod] of Object.values(ROUTES)) await mod.init?.();
   current = parseHash(location.hash);
   ROUTES[current.name][0].enter?.(current);
