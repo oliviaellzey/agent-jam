@@ -366,3 +366,12 @@ table.recap td:last-child { width: 1%; white-space: nowrap; }
 .icon-btn:disabled { opacity: .35; }
 #tpl-error:empty { display: none; }
 #tpl-error { color: var(--danger); margin-bottom: 8px; }
+.macro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ai-box { display: grid; gap: 10px; border: 1px solid var(--line); }
+.photo-pick { display: grid !important; place-items: center; min-height: 72px; border: 2px dashed var(--line); border-radius: 12px; cursor: pointer; color: var(--text) !important; font-size: 15px !important; text-align: center; padding: 8px; }
+.photo-pick.big { min-height: 120px; }
+.photo-pick img { max-width: 100%; max-height: 180px; border-radius: 8px; display: block; margin: 0 auto 4px; }
+.ai-items { display: grid; gap: 4px; margin-top: 4px; }
+.ai-items div { display: flex; gap: 6px; align-items: baseline; }
+.ai-items .num { margin-left: auto; }
+#ai-result .form-error { color: var(--danger); }

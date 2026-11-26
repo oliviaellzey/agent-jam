@@ -31,6 +31,12 @@ export async function initData() {
     try { localStorage.setItem(`${V1_KEY}.backup`, localStorage.getItem(V1_KEY)); localStorage.removeItem(V1_KEY); } catch { /* fine */ }
   }
   seedAll(store);
+  // Fuel goals update: add carbs/fat/fiber goals, and move protein from the old 120 g default to 110 g.
+  if (!store.setting('fuel_goals_v2')) {
+    const p = store.profile();
+    store.update('profile', p.id, p.protein_g === 120 ? { protein_g: 110 } : {});
+    store.setSetting('fuel_goals_v2', true);
+  }
   await store.flush();
 
   // Ask the browser not to clear Pulse's data when space runs low.

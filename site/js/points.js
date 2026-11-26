@@ -9,6 +9,12 @@ export const WIN_SHARE = 0.8;
 export const waterOn = (t, date) => t.water.find((w) => w.date === date)?.oz || 0;
 export const proteinOn = (t, date) => t.meals.filter((m) => m.date === date).reduce((s, m) => s + (m.protein_g || 0), 0);
 export const kcalOn = (t, date) => t.meals.filter((m) => m.date === date).reduce((s, m) => s + (m.kcal || 0), 0);
+/** Totals for a day: { kcal, protein_g, carbs_g, fat_g, fiber_g }. */
+export function nutritionOn(t, date) {
+  const out = { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0 };
+  for (const m of t.meals) if (m.date === date) for (const k of Object.keys(out)) out[k] += m[k] || 0;
+  return out;
+}
 export const sleepOn = (t, date) => t.recovery_logs.find((r) => r.date === date)?.sleep_hours ?? null;
 
 /** Points for the week starting `start` (Monday). `asOf` (today) limits days left. */

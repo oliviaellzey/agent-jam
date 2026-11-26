@@ -102,7 +102,7 @@ export function render() {
 
   <h2 class="section-title">Today</h2>
   <div class="rows">
-    ${goalRow('water', 'Water', 'var(--water)', `${Math.round(water)} <span class="of">/ ${p.water_oz} oz</span>`, water, p.water_oz, `${pts.waterDays}/7 days this week`, `<button class="link-btn" data-action="water" data-oz="8">+8 oz</button> · ${glassesToGo(p.water_oz - water)}`, water >= p.water_oz)}
+    ${goalRow('water', 'Hydration', 'var(--water)', `${Math.round(water)} <span class="of">/ ${p.water_oz} oz</span>`, water, p.water_oz, `${pts.waterDays}/7 days this week`, `<button class="link-btn" data-action="water" data-oz="8">+8 oz</button> · ${glassesToGo(p.water_oz - water)}`, water >= p.water_oz)}
     ${goalRow('protein', 'Protein', 'var(--food)', `${Math.round(protein)} <span class="of">/ ${p.protein_g} g</span>`, protein, p.protein_g, `${pts.proteinDays}/7 days this week`, `<button class="link-btn" data-action="meal-new">Add meal</button>`, protein >= p.protein_g)}
     ${goalRow('sleep', 'Sleep', 'var(--sleep)', `${night?.sleep_hours != null ? fmtH(night.sleep_hours) : '—'} <span class="of">/ ${fmtH(p.sleep_h)}</span>`, night?.sleep_hours ?? 0, p.sleep_h, `${pts.sleepDays}/7 nights this week`, '<a class="link-btn" href="#recover/sleep">Log sleep</a>', night?.sleep_hours != null && night.sleep_hours >= p.sleep_h)}
   </div>

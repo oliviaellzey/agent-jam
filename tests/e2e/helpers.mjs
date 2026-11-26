@@ -5,8 +5,8 @@ import { startServer } from './serve.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
-export async function setup() {
-  const server = await startServer();
+export async function setup(opts = {}) {
+  const server = await startServer(0, opts);
   const browser = await chromium.launch();
   const context = await browser.newContext({ ...devices['iPhone 13'] });
   const page = await context.newPage();

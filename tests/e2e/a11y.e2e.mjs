@@ -13,7 +13,7 @@ before(async () => {
 });
 after(() => t.close());
 
-const routes = ['#today', '#summary', '#train', '#log', '#history', '#exercise', '#exercise/15', '#templates', '#templates/1', '#fuel', '#recover/sleep', '#recover/weight', '#recover/measure', '#settings', '#settings/exercises'];
+const routes = ['#today', '#summary', '#train', '#log', '#history', '#exercise', '#exercise/15', '#templates', '#templates/1', '#fuel', '#recover/sleep', '#recover/weight', '#settings', '#settings/exercises'];
 
 for (const theme of ['dark', 'light']) {
   test(`labels and contrast: ${theme} theme`, async () => {

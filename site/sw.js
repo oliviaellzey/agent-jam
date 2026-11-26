@@ -1,7 +1,7 @@
 // Service worker: lets Pulse open without a connection.
 // Network first (so updates arrive straight away), falling back to the saved copy offline.
 // Your data lives in IndexedDB on the device, not here.
-const CACHE = 'pulse-v2-3';
+const CACHE = 'pulse-v2-4';
 const ASSETS = ['/', '/index.html', '/styles.css', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png',
   '/js/app.js', '/js/calc.js', '/js/charts.js', '/js/data.js', '/js/dates.js', '/js/db.js', '/js/demo.js', '/js/fmt.js', '/js/insights.js', '/js/io.js', '/js/migrate.js', '/js/points.js', '/js/queries.js', '/js/seed.js', '/js/store.js', '/js/ui.js', '/js/views/cardio.js', '/js/views/data-io.js', '/js/views/exercise.js', '/js/views/fuel.js', '/js/views/history.js', '/js/views/log.js', '/js/views/recover.js', '/js/views/settings.js', '/js/views/sleep.js', '/js/views/strava.js', '/js/views/summary.js', '/js/views/templates.js', '/js/views/today.js', '/js/views/train.js', ];
 

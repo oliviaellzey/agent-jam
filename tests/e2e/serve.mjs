@@ -5,13 +5,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handle } from '../../netlify/functions/strava.mjs';
+import { handle as mealEstimate } from '../../netlify/functions/meal-estimate.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../site');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
-export function startServer(port = 0) {
+/** mealClient: optional stand-in for the Anthropic client, so tests never call the real API. */
+export function startServer(port = 0, { mealClient = null } = {}) {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/api/meal-estimate') {
+      const body = req.method === 'POST' ? await new Promise((r) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => r(b)); }) : undefined;
+      const out = await mealEstimate(new Request(`http://localhost${url.pathname}`, { method: req.method, body }), mealClient ? { env: { ANTHROPIC_API_KEY: 'test' }, client: mealClient } : { env: {} });
+      res.writeHead(out.status, { 'content-type': 'application/json' });
+      res.end(await out.text());
+      return;
+    }
     if (url.pathname.startsWith('/api/strava/')) {
       const out = await handle(new Request(new URL(url.pathname + url.search, 'http://localhost'), { method: req.method }), { env: {} });
       res.writeHead(out.status, { 'content-type': 'application/json' });

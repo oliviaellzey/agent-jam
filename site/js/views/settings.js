@@ -36,16 +36,23 @@ function profileForm() {
       <div class="field">Distance unit${seg('distance_unit', [['mi', 'mi'], ['km', 'km']], p.distance_unit)}</div>
     </div>
     <details class="more">
-      <summary>Daily goals: minutes, water, protein, calories, sleep</summary>
+      <summary>Daily goals: minutes, hydration, nutrition, sleep</summary>
       <div class="two">
         <label>Minutes per week<input type="number" name="minutes_target" min="10" max="3000" step="10" inputmode="numeric" required value="${p.minutes_target}"></label>
-        <label>Water per day (oz)<input type="number" name="water_oz" min="8" max="300" inputmode="numeric" required value="${p.water_oz}"></label>
+        <label>Hydration per day (oz)<input type="number" name="water_oz" min="8" max="300" inputmode="numeric" required value="${p.water_oz}"></label>
       </div>
       <div class="two">
         <label>Protein per day (g)<input type="number" name="protein_g" min="10" max="400" inputmode="numeric" required value="${p.protein_g}"></label>
         <label>Calories per day<input type="number" name="calories_kcal" min="800" max="8000" step="50" inputmode="numeric" required value="${p.calories_kcal}"></label>
       </div>
-      <label>Sleep per night (hours)<input type="number" name="sleep_h" min="4" max="12" step="0.25" inputmode="decimal" required value="${p.sleep_h}"></label>
+      <div class="two">
+        <label>Carbs per day (g)<input type="number" name="carbs_g" min="10" max="1000" inputmode="numeric" required value="${p.carbs_g}"></label>
+        <label>Fat per day (g)<input type="number" name="fat_g" min="5" max="400" inputmode="numeric" required value="${p.fat_g}"></label>
+      </div>
+      <div class="two">
+        <label>Fiber per day (g)<input type="number" name="fiber_g" min="1" max="150" inputmode="numeric" required value="${p.fiber_g}"></label>
+        <label>Sleep per night (hours)<input type="number" name="sleep_h" min="4" max="12" step="0.25" inputmode="decimal" required value="${p.sleep_h}"></label>
+      </div>
     </details>
     <div class="field">Appearance${seg('theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match phone']], p.theme)}</div>
     <label class="check"><input type="checkbox" name="show_streak" ${p.show_streak ? 'checked' : ''}> Show my weekly streak</label>
@@ -110,7 +117,7 @@ export function mount(route) {
         store.update('profile', p.id, {
           goal: f.goal, weekly_target: f.weekly_target, weight_unit: f.weight_unit, distance_unit: f.distance_unit,
           target_weight_kg: targetKg, minutes_target: f.minutes_target, water_oz: f.water_oz, protein_g: f.protein_g,
-          calories_kcal: f.calories_kcal, sleep_h: f.sleep_h, theme: f.theme, show_streak: f.show_streak === 'on',
+          calories_kcal: f.calories_kcal, carbs_g: f.carbs_g, fat_g: f.fat_g, fiber_g: f.fiber_g, sleep_h: f.sleep_h, theme: f.theme, show_streak: f.show_streak === 'on',
         });
         applyTheme(f.theme);
         toast('Saved');

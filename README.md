@@ -8,8 +8,8 @@ A phone-first fitness tracker website: log a workout in under a minute, see week
 |---|---|
 | **Today** | Weekly points scoreboard, Start workout / Repeat last / Log cardio, this week's workouts vs target, volume, average effort (RPE) and minutes with change vs the same point last week, weight 7-day average with a sparkline, last night's sleep, latest personal records, today's water/protein/sleep goals, weekly streak. **Week recap** shows any week vs the one before plus suggestions for next week. |
 | **Train** | **Log workout**: start empty, from a template, or repeat your last session; add exercises by search; each exercise shows last session's sets with **Copy last**; big number inputs with optional RPE; the draft autosaves. **Log cardio** (run, bike, walk, swim, other). **History** with date and exercise filters. **Exercise progress**: per exercise, charts of estimated 1-rep max, best set and weekly volume, plus a PR table. **Templates**, and **Strava** sync. |
-| **Fuel** | Water in ounces (+8/+16 oz), meals with calories and protein, one-tap "add again", weekly goal grid. |
-| **Recover** | **Sleep & recovery**: sleep, optional resting heart rate and HRV, a 1–5 "how I feel" score, with trend charts (raw values; no made-up readiness score). **Weight** with a 7-day moving average. **Measurements** (waist, hips, chest, arm, thigh). Charts have 4-week, 12-week and 1-year views. |
+| **Fuel** | Hydration in ounces (+8/+16 oz) and daily goals for calories, protein, carbs, fat and fiber, each with a progress bar. **📷 Snap a meal**: add a photo and/or a description and AI estimates the nutrition, which you can adjust before saving. Meals can also be added by hand, with one-tap "add again". |
+| **Recover** | **Sleep & recovery**: sleep, optional resting heart rate and HRV, a 1–5 "how I feel" score, with trend charts (raw values; no made-up readiness score). **Weight** with a 7-day moving average. Charts have 4-week, 12-week and 1-year views. |
 | **Settings** (ME button) | Main goal, workouts per week, units (lb/kg, mi/km), target weight, daily goals, dark/light theme, exercise library (add, rename, archive), install instructions, export and import, sample data, delete all. |
 
 Estimated 1-rep max uses the Epley formula, weight × (1 + reps ÷ 30), and only for sets of 12 reps or fewer. A personal record is the heaviest weight for a rep count, or the highest estimated 1-rep max, beaten on a later day than the previous best.
@@ -17,7 +17,8 @@ Estimated 1-rep max uses the Epley formula, weight × (1 + reps ÷ 30), and only
 ## Your data
 
 - Everything you log is stored **on your device**, in the browser's database (IndexedDB). Nothing goes to a server, and there are no analytics or trackers.
-- **Back up:** Settings → **Export backup (JSON)** saves everything in one file. **Export CSV** gives readable spreadsheets: sets, cardio, body, recovery, meals, water, exercises, templates.
+- **Back up:** Settings → **Export backup (JSON)** saves everything in one file. **Export CSV** gives readable spreadsheets: sets, cardio, body, recovery, meals (with macros), water, exercises, templates.
+- **AI meal estimates** are the one exception to "nothing leaves your device": when you tap **Estimate**, that meal's photo and description are sent to Anthropic's API to make the estimate. Photos are shrunk on your phone first and aren't stored by Pulse.
 - **Restore or move devices:** Settings → **Import backup (JSON)** replaces the data on this device with the file. Every row is checked first, so a bad file changes nothing.
 - **iPhone note:** the home-screen app keeps its own copy of your data, separate from Safari. Export in one and import in the other to move data across. Installing to the home screen also stops Safari from clearing the data after weeks without a visit.
 - Pulse v1 data on the same device moves over automatically on first open. The old copy is kept in the browser under `pulse.v1.backup`.
@@ -48,7 +49,7 @@ This runs the browser tests for every main flow, including logging a 5-exercise 
 
 ## Put it online (Netlify)
 
-The site is plain files in `site/`, plus one server-side file for Strava (`netlify/functions/strava.mjs`). Connect the GitHub repository in Netlify (**Add new project → Import an existing project → GitHub**). `netlify.toml` already sets the publish folder and functions folder, and there's no build command. Every push to `main` redeploys.
+The site is plain files in `site/`, plus two small server-side files: one for Strava and one for AI meal estimates (`netlify/functions/`). Netlify installs their one dependency (Anthropic's SDK) automatically. Connect the GitHub repository in Netlify (**Add new project → Import an existing project → GitHub**). `netlify.toml` already sets the publish folder and functions folder, and there's no build command. Every push to `main` redeploys.
 
 ### Connect Strava
 
@@ -59,6 +60,14 @@ Strava's API requires a Strava subscription.
 3. On the site, tap **Connect** and approve on Strava. Your last year of activities imports, and new ones sync when you open Pulse (at most every 30 minutes). Activities matching a workout you logged yourself on the same day are linked, not duplicated, and your edits are kept on future syncs.
 
 To get Apple Watch workouts in, let the Strava iPhone app read workouts from Apple Health.
+
+### Turn on AI meal estimates
+
+1. Create an API key at https://platform.claude.com (**API keys → Create key**) and add a payment method. API use is billed by Anthropic separately from any Claude subscription.
+2. In Netlify, under **Project configuration → Environment variables**, add `ANTHROPIC_API_KEY` with that key, then redeploy.
+3. In Pulse, go to **Fuel → 📷 Snap a meal**, add a photo and/or a description, and tap **Estimate nutrition**.
+
+Estimates use Claude Opus 5.5 at low effort through Anthropic's official SDK, with automatic fallback to another model if a request is declined. A typical meal costs about one to two US cents. You can set a monthly spending limit in the Anthropic Console. Anyone who can open your site can use the button, so keep the site private (or turn on the password) while the key is set.
 
 ### Install on your phone
 
@@ -80,6 +89,7 @@ site/                    the website (published as-is)
   js/seed.js, demo.js    default exercise library and templates; demo data
   js/views/*.js          one module per screen
 netlify/functions/strava.mjs   Strava sign-in and activity fetching
+netlify/functions/meal-estimate.mjs   AI meal estimates (needs ANTHROPIC_API_KEY)
 tests/*.test.mjs         unit tests (node --test)
 tests/e2e/*.e2e.mjs      browser tests (Playwright)
 ```

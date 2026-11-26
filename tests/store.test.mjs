@@ -147,3 +147,13 @@ test('v1 data moves over: workouts, cardio, meals, water (ml or oz), sleep, goal
   migrateV1(s2, { version: 2, water: { '2026-11-19': 64 } });
   assert.equal(s2.t.water[0].oz, 64);
 });
+
+test('fuel goals: new profile fields default for older saves; meals keep macros and source', async () => {
+  const { store } = await fresh({ profile: [{ id: 1, goal: 'general', weekly_target: 4, weight_unit: 'lb', distance_unit: 'mi', minutes_target: 150, water_oz: 84, protein_g: 120, calories_kcal: 2200, sleep_h: 7.5, created_at: 'x', updated_at: 'x' }] });
+  const p = store.update('profile', 1, {});
+  assert.deepEqual([p.carbs_g, p.fat_g, p.fiber_g, p.protein_g], [275, 73, 25, 120]);
+  const m = store.insert('meals', { date: '2026-11-20', name: 'Bowl', kcal: 600, protein_g: 40, carbs_g: 70, fat_g: 15, fiber_g: 9, source: 'ai', description: 'rice, chicken, broccoli' });
+  assert.deepEqual([m.carbs_g, m.fat_g, m.fiber_g, m.source], [70, 15, 9, 'ai']);
+  assert.equal(store.insert('meals', { date: '2026-11-20', name: 'Apple' }).source, 'manual');
+  assert.throws(() => store.insert('meals', { date: '2026-11-20', name: 'X', fiber_g: -1 }), /Fiber/);
+});
