@@ -15,7 +15,7 @@ let measureKey = 'waist_cm';
 
 /** Sub-sections other milestones add (sleep & recovery arrives in milestone 12). */
 export const SECTIONS = {};
-const tabs = () => [['weight', 'Weight'], ['measure', 'Measurements'], ...Object.entries(SECTIONS).map(([k, s]) => [k, s.title])];
+const tabs = () => [...Object.entries(SECTIONS).map(([k, s]) => [k, s.title]), ['weight', 'Weight'], ['measure', 'Measurements']];
 const sub = (route) => (tabs().some(([k]) => k === route.arg) ? route.arg : (SECTIONS.sleep ? 'sleep' : 'weight'));
 
 const measureCm = (row, key) => (key === 'waist_cm' ? row.waist_cm : row.other_json?.[key] ?? null);

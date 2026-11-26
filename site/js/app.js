@@ -15,9 +15,10 @@ import * as summary from './views/summary.js';
 import * as settings from './views/settings.js';
 import * as cardio from './views/cardio.js';
 import * as stravaView from './views/strava.js';
+import * as sleep from './views/sleep.js';
 
 // Modules with actions/start-up but no page of their own.
-const HELPERS = [cardio, stravaView];
+const HELPERS = [cardio, stravaView, sleep];
 
 // route name → [module, tab to highlight]
 export const ROUTES = {
