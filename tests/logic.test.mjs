@@ -15,9 +15,9 @@ test('weeks start on Monday', () => {
 });
 
 test('points: workouts capped at goal, minutes bonus, daily goals', () => {
-  const s = emptyState(); // goals: 4 workouts, 150 min, 2500 ml, 120 g, 7.5 h
+  const s = emptyState(); // goals: 4 workouts, 150 min, 84 oz, 120 g, 7.5 h
   for (let i = 0; i < 5; i++) s.workouts.push({ id: `w${i}`, date: addDays(W, i % 3), durationMin: 40, type: 'run' });
-  s.water[W] = 2500; s.water[addDays(W, 1)] = 2000;
+  s.water[W] = 84; s.water[addDays(W, 1)] = 64;
   s.meals.push({ id: 'm', date: W, name: 'x', proteinG: 130, kcal: 500 });
   s.sleep[W] = { hours: 8 };
   s.workouts.push({ id: 'old', date: addDays(W, -1), durationMin: 300, type: 'ride' }); // last week: ignored
@@ -39,7 +39,7 @@ test('streak counts consecutive won weeks', () => {
   // max = 100 + 100 + 420 = 620 → win at 500: one workout ≥150 min + 15 daily hits
   const winWeek = (start) => {
     s.workouts.push({ id: start, date: start, durationMin: 150, type: 'run' });
-    for (let d = 0; d < 7; d++) { s.water[addDays(start, d)] = 3000; s.sleep[addDays(start, d)] = { hours: 8 }; }
+    for (let d = 0; d < 7; d++) { s.water[addDays(start, d)] = 100; s.sleep[addDays(start, d)] = { hours: 8 }; }
     s.meals.push({ id: `${start}m`, date: start, name: 'x', proteinG: 200 });
   };
   winWeek(addDays(W, -7));
@@ -89,9 +89,21 @@ test('Strava merge: no duplicates, links to manual logs, keeps edits', () => {
   assert.equal(s.strava.lastActivityDate, '2026-11-18');
 });
 
+test('old saves in millilitres are converted to ounces', () => {
+  const old = normalise({ version: 1, goals: { waterMl: 2500, proteinG: 150 }, water: { '2026-11-20': 2000, '2026-11-21': 750 } });
+  assert.equal(old.version, 2);
+  assert.equal(old.goals.waterOz, 84); // the old default becomes 84 oz
+  assert.equal(old.goals.waterMl, undefined);
+  assert.equal(old.goals.proteinG, 150);
+  assert.deepEqual(old.water, { '2026-11-20': 68, '2026-11-21': 25 });
+  assert.equal(normalise({ version: 1, goals: { waterMl: 3000 } }).goals.waterOz, 101);
+  // already in ounces: left alone
+  assert.deepEqual(normalise({ version: 2, goals: { waterOz: 90 }, water: { '2026-11-20': 40 } }).water, { '2026-11-20': 40 });
+});
+
 test('normalise repairs partial or broken saves', () => {
-  const s = normalise({ goals: { waterMl: 3000 }, workouts: 'oops' });
-  assert.equal(s.goals.waterMl, 3000);
+  const s = normalise({ goals: { waterOz: 100 }, workouts: 'oops' });
+  assert.equal(s.goals.waterOz, 100);
   assert.equal(s.goals.proteinG, 120);
   assert.deepEqual(s.workouts, []);
   assert.deepEqual(normalise(null).meals, []);

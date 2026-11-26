@@ -61,7 +61,7 @@ Numbers use even-width digits so totals line up and don't jiggle when they chang
 4. **Weekly scoreboard** (top of TODAY): your week as a match. On the left, *This week* with a big score (points earned from workouts, water, sleep and food goals). On the right, *Goal* with the target score. Below: one long bar showing how close you are, with a short line such as "3 days left: 2 workouts to win the week".
 5. **Goal rows**: a stack of tiles, one per goal (WORKOUTS, MINUTES, WATER, PROTEIN, SLEEP, RECOVERY). Each tile is a single column: the goal name at the top left, your actual vs. goal at the top right (e.g. "3 / 5"), a full-width progress bar underneath, and a small line below saying what's left ("2 to go") or "✓ Goal hit". No separate target column: actual and goal live together with their bar.
 6. **Workout cards** (TRAIN): pre-set workouts to pick from (e.g. "Full body 30", "5K easy run", "Core blast"), each with a duration, difficulty dots and a green **Start** button. A logged or Strava-imported session gets its own progress bar (planned vs done).
-7. **Quick log buttons**: big pill buttons such as "+ Water 250 ml", "+ Meal", "Log sleep", one tap each.
+7. **Quick log buttons**: big pill buttons such as "+ Water 8 oz", "+ Meal", "Log sleep", one tap each.
 8. **Streak and badges**: a strip showing weeks in a row with the goal hit, plus simple badges earned (first 5K, 7-day water streak). These are flat icons with text.
 9. **Notice banner**: a full-width dark strip with an icon for messages like "Connect Strava to import your runs".
 10. **Bottom sheet**: a handle bar at the bottom that slides up for details (a workout's exercises, today's meals) without leaving the screen.

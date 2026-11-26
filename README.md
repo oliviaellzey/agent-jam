@@ -4,7 +4,7 @@ A phone-friendly website for tracking workouts, goals, food, water, sleep and re
 
 - **Today**: weekly scoreboard (points vs. the score you need to win), goal rows with a progress bar each (workouts, minutes, water, protein, sleep), quick-log buttons, a weeks-won streak, and a suggested next workout.
 - **Train**: 10 pre-set workouts to start and tick off exercise by exercise (with a progress bar), manual workout logging, Strava sync, and your recent workouts.
-- **Fuel**: water with +250/+500 ml buttons, meals with calories and protein, one-tap "add again", and a weekly check grid.
+- **Fuel**: water in ounces with +8/+16 oz buttons (goal 84 oz a day), meals with calories and protein, one-tap "add again", and a weekly check grid.
 - **Recover**: last night's sleep, an energy and soreness check-in, a recovery score with advice, and a 7-night sleep chart.
 - **Me** (top-right button): edit your goals, connect or disconnect Strava, export or import a backup.
 

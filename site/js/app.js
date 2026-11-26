@@ -20,7 +20,9 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const fmtDate = (d, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, opts);
-const fmtL = (ml) => `${Math.round(ml / 100) / 10}`;
+const fmtOz = (oz) => `${Math.round(oz)}`;
+const GLASS_OZ = 8;
+const glassesToGo = (oz) => { const n = Math.ceil(Math.max(0, oz) / GLASS_OZ); return `${n} glass${n === 1 ? '' : 'es'} to go`; };
 const fmtH = (h) => (h == null ? '—' : `${Math.floor(h)}h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`);
 const pct = (a, b) => (b > 0 ? Math.max(0, Math.min(100, Math.round((a / b) * 100))) : 0);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -65,7 +67,7 @@ function rowHits(w, t) {
   return {
     workouts: w.workouts.length >= g.workoutsPerWeek,
     minutes: w.minutes >= g.minutesPerWeek,
-    water: waterOn(S, t) >= g.waterMl,
+    water: waterOn(S, t) >= g.waterOz,
     protein: proteinOn(S, t) >= g.proteinG,
     sleep: (S.sleep[t]?.hours ?? 0) >= g.sleepH,
   };
@@ -147,9 +149,9 @@ function renderToday() {
     ${goalRow('minutes', 'Minutes', 'var(--green)', `${w.minutes} <span class="of">/ ${g.minutesPerWeek}</span>`,
       w.minutes, g.minutesPerWeek, `min ${isThis ? 'this' : 'last'} week`, `${Math.max(0, g.minutesPerWeek - w.minutes)} min to go`, w.minutes >= g.minutesPerWeek)}
     ${isThis
-      ? goalRow('water', 'Water', 'var(--water)', `${fmtL(water)} <span class="of">/ ${fmtL(g.waterMl)} L</span>`, water, g.waterMl,
-        `today · ${w.waterDaysHit}/7 days hit`, `${Math.ceil(Math.max(0, g.waterMl - water) / 250)} glasses to go`, water >= g.waterMl)
-      : goalRow('water', 'Water', 'var(--water)', `${water} <span class="of">/ 7 days</span>`, water, 7, `days at ${fmtL(g.waterMl)} L`, '', water === 7)}
+      ? goalRow('water', 'Water', 'var(--water)', `${fmtOz(water)} <span class="of">/ ${fmtOz(g.waterOz)} oz</span>`, water, g.waterOz,
+        `today · ${w.waterDaysHit}/7 days hit`, glassesToGo(g.waterOz - water), water >= g.waterOz)
+      : goalRow('water', 'Water', 'var(--water)', `${water} <span class="of">/ 7 days</span>`, water, 7, `days at ${fmtOz(g.waterOz)} oz`, '', water === 7)}
     ${isThis
       ? goalRow('protein', 'Protein', 'var(--food)', `${Math.round(protein)} <span class="of">/ ${g.proteinG} g</span>`, protein, g.proteinG,
         `today · ${w.proteinDaysHit}/7 days hit`, `${Math.max(0, Math.round(g.proteinG - protein))} g to go`, protein >= g.proteinG)
@@ -162,7 +164,7 @@ function renderToday() {
 
   <h2 class="section-title">Quick log</h2>
   <div class="quick">
-    <button class="qbtn" data-action="water" data-ml="250"><span aria-hidden="true">💧</span>+250 ml</button>
+    <button class="qbtn" data-action="water" data-oz="8"><span aria-hidden="true">💧</span>+8 oz</button>
     <button class="qbtn" data-action="add-meal"><span aria-hidden="true">🍽️</span>Meal</button>
     <button class="qbtn" data-action="log-sleep"><span aria-hidden="true">🌙</span>Sleep</button>
   </div>
@@ -236,20 +238,21 @@ function renderFuel() {
   const protein = proteinOn(S, t);
   const kcal = kcalOn(S, t);
   const meals = S.meals.filter((m) => m.date === t);
-  const glasses = Math.ceil(g.waterMl / 250);
+  const glasses = Math.ceil(g.waterOz / GLASS_OZ);
   const recentNames = [...new Map([...S.meals].reverse().map((m) => [m.name.toLowerCase(), m])).values()].slice(0, 6);
   const w = weekSummary(S, weekStart(t), t);
 
   return `
   <h2 class="section-title">Water <small>today</small></h2>
   <div class="card">
-    <div class="metric"><span class="big num">${fmtL(water)}</span><span class="of">/ ${fmtL(g.waterMl)} L</span>${water >= g.waterMl ? '<span class="won" style="margin-left:auto">✓ Goal hit</span>' : ''}</div>
-    <div style="margin-top:12px">${bar(water, g.waterMl, 'var(--water)', 'Water today')}</div>
-    <div class="glasses" aria-hidden="true">${Array.from({ length: glasses }, (_, i) => `<i class="${i < Math.floor(water / 250) ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="metric"><span class="big num">${fmtOz(water)}</span><span class="of">/ ${fmtOz(g.waterOz)} oz</span>${water >= g.waterOz ? '<span class="won" style="margin-left:auto">✓ Goal hit</span>' : ''}</div>
+    <div style="margin-top:12px">${bar(water, g.waterOz, 'var(--water)', 'Water today')}</div>
+    <div class="glasses" aria-hidden="true">${Array.from({ length: glasses }, (_, i) => `<i class="${i < Math.floor(water / GLASS_OZ) ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">Each glass is ${GLASS_OZ} oz</div>
     <div class="btn-row">
-      <button class="btn" data-action="water" data-ml="-250" ${water ? '' : 'disabled'} aria-label="Remove 250 ml">−</button>
-      <button class="btn" data-action="water" data-ml="250">+250 ml</button>
-      <button class="btn" data-action="water" data-ml="500">+500 ml</button>
+      <button class="btn" data-action="water" data-oz="-8" ${water ? '' : 'disabled'} aria-label="Remove 8 oz">−</button>
+      <button class="btn" data-action="water" data-oz="8">+8 oz</button>
+      <button class="btn" data-action="water" data-oz="16">+16 oz</button>
     </div>
   </div>
 
@@ -275,7 +278,7 @@ function renderFuel() {
   <div class="card">
     <div class="checks">
       <span></span>${w.days.map((d) => `<span class="h">${DAYS[weekday(d.date)][0]}</span>`).join('')}
-      <span class="k">Water</span>${w.days.map((d) => `<span class="c${d.waterHit ? ' on' : ''}" style="${d.waterHit ? 'background:var(--water)' : ''}" title="${fmtDate(d.date)}: ${fmtL(d.water)} L">${d.waterHit ? '✓' : ''}</span>`).join('')}
+      <span class="k">Water</span>${w.days.map((d) => `<span class="c${d.waterHit ? ' on' : ''}" style="${d.waterHit ? 'background:var(--water)' : ''}" title="${fmtDate(d.date)}: ${fmtOz(d.water)} oz">${d.waterHit ? '✓' : ''}</span>`).join('')}
       <span class="k">Protein</span>${w.days.map((d) => `<span class="c${d.proteinHit ? ' on' : ''}" style="${d.proteinHit ? 'background:var(--food)' : ''}" title="${fmtDate(d.date)}: ${Math.round(d.protein)} g">${d.proteinHit ? '✓' : ''}</span>`).join('')}
     </div>
     <p class="small muted" style="margin:12px 0 0">Each day you hit a goal earns ${POINTS.dailyGoal} points.</p>
@@ -524,7 +527,7 @@ function profileSheet() {
         <label>Minutes / week<input type="number" name="minutesPerWeek" min="10" max="3000" step="10" required value="${g.minutesPerWeek}"></label>
       </div>
       <div class="two">
-        <label>Water / day (L)<input type="number" name="waterL" min="0.5" max="8" step="0.1" required value="${g.waterMl / 1000}"></label>
+        <label>Water / day (oz)<input type="number" name="waterOz" min="8" max="300" step="1" inputmode="numeric" required value="${g.waterOz}"></label>
         <label>Sleep / night (h)<input type="number" name="sleepH" min="4" max="12" step="0.25" required value="${g.sleepH}"></label>
       </div>
       <div class="two">
@@ -552,7 +555,7 @@ function profileSheet() {
     goals: (f) => {
       const v = {
         workoutsPerWeek: Math.round(num(f.workoutsPerWeek)), minutesPerWeek: Math.round(num(f.minutesPerWeek)),
-        waterMl: Math.round(num(f.waterL) * 1000), sleepH: num(f.sleepH), proteinG: Math.round(num(f.proteinG)), caloriesKcal: Math.round(num(f.caloriesKcal)),
+        waterOz: Math.round(num(f.waterOz)), sleepH: num(f.sleepH), proteinG: Math.round(num(f.proteinG)), caloriesKcal: Math.round(num(f.caloriesKcal)),
       };
       if (Object.values(v).some((x) => !Number.isFinite(x) || x <= 0)) return 'Please fill in every goal.';
       S.goals = { ...S.goals, ...v };
@@ -641,8 +644,8 @@ const actions = {
   water: (el) => {
     const t = today();
     const before = snapshot();
-    S.water[t] = Math.max(0, waterOn(S, t) + Number(el.dataset.ml));
-    commit(Number(el.dataset.ml) > 0 ? before : null);
+    S.water[t] = Math.max(0, waterOn(S, t) + Number(el.dataset.oz));
+    commit(Number(el.dataset.oz) > 0 ? before : null);
   },
   'add-meal': () => mealForm(),
   'open-meal': (el) => mealForm(S.meals.find((m) => m.id === el.dataset.id)),

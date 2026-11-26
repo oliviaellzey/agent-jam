@@ -19,7 +19,7 @@ export const weekDates = (start) => Array.from({ length: 7 }, (_, i) => addDays(
 export const DEFAULT_GOALS = {
   workoutsPerWeek: 4,
   minutesPerWeek: 150,
-  waterMl: 2500,
+  waterOz: 84,
   proteinG: 120,
   caloriesKcal: 2200,
   sleepH: 7.5,
@@ -27,12 +27,12 @@ export const DEFAULT_GOALS = {
 
 export function emptyState() {
   return {
-    version: 1,
+    version: 2,
     name: '',
     goals: { ...DEFAULT_GOALS },
     workouts: [], // { id, date, type, title, durationMin, distanceKm?, notes?, presetId?, stravaId?, source }
     meals: [], // { id, date, name, kcal, proteinG, slot }
-    water: {}, // { 'YYYY-MM-DD': ml }
+    water: {}, // { 'YYYY-MM-DD': fluid ounces }
     sleep: {}, // { 'YYYY-MM-DD' (morning of): { hours, quality 1-5 } }
     checkins: {}, // { 'YYYY-MM-DD': { energy 1-5, soreness 1-5 } }
     strava: { lastSync: null, lastActivityDate: null },
@@ -40,9 +40,20 @@ export function emptyState() {
 }
 
 /** Fill in anything missing (older saves, hand-edited imports). */
+export const ML_PER_OZ = 29.5735;
+
 export function normalise(s) {
   const base = emptyState();
   const out = { ...base, ...(s && typeof s === 'object' ? s : {}) };
+  // Version 1 saved water in millilitres; version 2 uses fluid ounces.
+  if ((out.version ?? 1) < 2) {
+    const g = { ...(out.goals || {}) };
+    if (g.waterMl != null) g.waterOz = g.waterMl === 2500 ? 84 : Math.round(g.waterMl / ML_PER_OZ);
+    delete g.waterMl;
+    out.goals = g;
+    out.water = Object.fromEntries(Object.entries(out.water || {}).map(([d, ml]) => [d, Math.round((Number(ml) || 0) / ML_PER_OZ)]));
+    out.version = 2;
+  }
   out.goals = { ...base.goals, ...(out.goals || {}) };
   for (const k of ['workouts', 'meals']) if (!Array.isArray(out[k])) out[k] = [];
   for (const k of ['water', 'sleep', 'checkins']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
@@ -81,7 +92,7 @@ export function weekSummary(s, start, asOf) {
     workouts: workouts.filter((w) => w.date === d).length,
   }));
   for (const d of days) {
-    d.waterHit = d.water >= g.waterMl;
+    d.waterHit = d.water >= g.waterOz;
     d.proteinHit = d.protein >= g.proteinG;
     d.sleepHit = d.sleep != null && d.sleep >= g.sleepH;
   }
