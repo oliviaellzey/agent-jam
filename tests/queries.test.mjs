@@ -109,3 +109,27 @@ test('Strava merge: adds new, skips known, links to same-day logs', async () => 
   assert.deepEqual(mergeStrava(s, acts), { added: 0, linked: 0 });
   assert.equal(s.setting('strava_last_activity_date'), '2026-11-21');
 });
+
+import { loadDemoData } from '../site/js/demo.js';
+import { personalRecords, prEvents } from '../site/js/calc.js';
+
+test('demo data is deterministic and its records match the calculation module', async () => {
+  const a = await fresh();
+  const n = loadDemoData(a, { weeks: 16, end: '2026-11-20' });
+  assert.ok(n > 40, `${n} workouts`);
+  const b = await fresh();
+  loadDemoData(b, { weeks: 16, end: '2026-11-20' });
+  assert.deepEqual(b.t.sets.map((s) => [s.weight_kg, s.reps]), a.t.sets.map((s) => [s.weight_kg, s.reps]));
+  // Bench press: recompute records independently from raw tables
+  const bench = exId(a, 'Bench Press');
+  const weIds = new Set(a.t.workout_exercises.filter((we) => we.exercise_id === bench).map((we) => we.id));
+  const raw = a.t.sets.filter((s) => weIds.has(s.workout_exercise_id)).map((s) => {
+    const we = a.t.workout_exercises.find((x) => x.id === s.workout_exercise_id);
+    return { date: a.get('workouts', we.workout_id).date, weight_kg: s.weight_kg, reps: s.reps };
+  });
+  const heaviest = Math.max(...raw.map((s) => s.weight_kg));
+  const pr = personalRecords(setsForExercise(a, bench));
+  assert.equal(pr.heaviest.weight_kg, heaviest);
+  assert.equal(pr.byReps[5].weight_kg, Math.max(...raw.filter((s) => s.reps === 5).map((s) => s.weight_kg)));
+  assert.ok(prEvents(setsForExercise(a, bench)).length > 0, 'progression produces records over time');
+});

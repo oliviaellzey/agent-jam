@@ -329,3 +329,9 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 .big-num small { font: 500 14px var(--body); color: var(--text-2); }
 .card .form-error:empty { display: none; }
 .card .form-error { margin-top: 8px; color: var(--danger); font-size: 14px; }
+a.item.rowlink { all: unset; display: flex; align-items: center; gap: 12px; width: 100%; cursor: pointer; }
+.right-num { text-align: right; font: 700 20px var(--cond); }
+.right-num small { font: 500 12px var(--body); color: var(--text-2); }
+.right-num .sub { font: 400 12px var(--body); color: var(--text-2); }
+.pr-table tr.best td { font-weight: 700; color: var(--green-ink); }
+.link-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s2); }

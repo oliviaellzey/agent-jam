@@ -22,7 +22,8 @@ export function render() {
   </div>
   ${tpls.length ? `<h2 class="section-title">Templates <a class="link-btn" href="#templates">Manage</a></h2>
   <div class="chips plain wrap pad">${tpls.map((t) => `<a class="chip" href="#log?template=${t.id}">${esc(t.name)}</a>`).join('')}</div>` : ''}
-  <h2 class="section-title">Recent <a class="link-btn" href="#history">History</a></h2>
+  <div class="pad link-row"><a class="btn block" href="#exercise">📈 Exercise progress</a><a class="btn block" href="#history">🗂 History</a></div>
+  <h2 class="section-title">Recent <a class="link-btn" href="#history">See all</a></h2>
   ${recent.length ? `<ul class="list">${recent.map(workoutRow).join('')}</ul>` : '<div class="empty">No workouts yet. Tap <b>Start workout</b> or <b>Log cardio</b> to log your first.</div>'}
   <h2 class="section-title">Strava</h2>
   ${stravaCard()}`;
