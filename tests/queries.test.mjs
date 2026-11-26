@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createStore, memoryAdapter } from '../site/js/store.js';
+import { seedAll } from '../site/js/seed.js';
+import { saveStrengthWorkout, lastSession, lastStrengthWorkout, workoutDetail, historyList, templateDetail, setsForExercise } from '../site/js/queries.js';
+
+const LB = 0.45359237;
+const toKgLb = (v) => v * LB;
+const fresh = async () => { const s = createStore(memoryAdapter(), { onError: (e) => { throw e; } }); await s.load(); seedAll(s); return s; };
+const exId = (s, name) => s.t.exercises.find((e) => e.name === name).id;
+const draftOf = (s, date, items, extra = {}) => ({ date, exercises: items.map(([name, sets]) => ({ exercise_id: exId(s, name), sets: sets.map(([weight, reps, rpe = '']) => ({ weight, reps, rpe })) })), ...extra });
+
+test('save a strength workout with sets and RPE; empty rows are ignored', async () => {
+  const s = await fresh();
+  const { workout } = saveStrengthWorkout(s, draftOf(s, '2026-11-16', [['Bench Press', [['135', '5', '7'], ['135', '5', '8.5'], ['', '', '']]], ['Pull-Up', [['0', '8']]]], { name: 'Push', overall_rpe: '8' }), toKgLb);
+  const d = workoutDetail(s, workout.id);
+  assert.equal(d.name, 'Push');
+  assert.equal(d.overall_rpe, 8);
+  assert.equal(d.exercises.length, 2);
+  assert.equal(d.exercises[0].exercise.name, 'Bench Press');
+  assert.equal(d.exercises[0].sets.length, 2);
+  assert.equal(d.exercises[0].sets[1].rpe, 8.5);
+  assert.ok(Math.abs(d.exercises[0].sets[0].weight_kg - 61.235) < 0.001);
+  assert.equal(d.exercises[1].sets[0].weight_kg, 0);
+});
+
+test('bad rows are refused before anything is saved', async () => {
+  const s = await fresh();
+  const n = s.t.workouts.length;
+  assert.throws(() => saveStrengthWorkout(s, draftOf(s, '2026-11-16', [['Bench Press', [['135', '']]]]), toKgLb), /enter the reps/);
+  assert.throws(() => saveStrengthWorkout(s, draftOf(s, '2026-11-16', [['Bench Press', [['135', '0']]]]), toKgLb), /1 or more/);
+  assert.throws(() => saveStrengthWorkout(s, draftOf(s, '2026-11-16', [['Bench Press', [['135', '5', '7.2']]]]), toKgLb), /steps of 0.5/);
+  assert.throws(() => saveStrengthWorkout(s, draftOf(s, '2026-11-16', [['Bench Press', [['', '', '']]]]), toKgLb), /at least one set/);
+  assert.equal(s.t.workouts.length, n);
+});
+
+test('last session lookup and editing replaces sets', async () => {
+  const s = await fresh();
+  saveStrengthWorkout(s, draftOf(s, '2026-11-09', [['Back Squat', [['185', '5'], ['185', '5']]]]), toKgLb);
+  const { workout } = saveStrengthWorkout(s, draftOf(s, '2026-11-16', [['Back Squat', [['195', '5']]]]), toKgLb);
+  const sq = exId(s, 'Back Squat');
+  assert.equal(lastSession(s, sq).date, '2026-11-16');
+  const before16 = lastSession(s, sq, { excludeWorkoutId: workout.id });
+  assert.equal(before16.date, '2026-11-09');
+  assert.equal(before16.sets.length, 2);
+  assert.equal(lastSession(s, exId(s, 'Deadlift')), null);
+  assert.equal(lastStrengthWorkout(s).id, workout.id);
+  // edit: replace sets, keep id
+  saveStrengthWorkout(s, { ...draftOf(s, '2026-11-16', [['Back Squat', [['200', '3'], ['200', '3'], ['200', '3']]]]), id: workout.id }, toKgLb);
+  assert.equal(s.t.workouts.length, 2);
+  assert.equal(workoutDetail(s, workout.id).exercises[0].sets.length, 3);
+  assert.equal(setsForExercise(s, sq).length, 5);
+});
+
+test('records set in a workout are reported', async () => {
+  const s = await fresh();
+  saveStrengthWorkout(s, draftOf(s, '2026-11-09', [['Deadlift', [['225', '5']]]]), toKgLb);
+  const first = saveStrengthWorkout(s, draftOf(s, '2026-11-10', [['Deadlift', [['225', '5']]]]), toKgLb);
+  assert.deepEqual(first.prs, []);
+  const { prs } = saveStrengthWorkout(s, draftOf(s, '2026-11-16', [['Deadlift', [['245', '5']]]]), toKgLb);
+  assert.equal(prs.length, 1);
+  assert.equal(prs[0].exercise, 'Deadlift');
+  assert.equal(prs[0].reps, 5);
+});
+
+test('history filters by date range and exercise; templates load in order', async () => {
+  const s = await fresh();
+  saveStrengthWorkout(s, draftOf(s, '2026-11-01', [['Bench Press', [['100', '5']]]]), toKgLb);
+  saveStrengthWorkout(s, draftOf(s, '2026-11-10', [['Back Squat', [['100', '5']]]]), toKgLb);
+  saveStrengthWorkout(s, draftOf(s, '2026-11-20', [['Bench Press', [['100', '5']]]]), toKgLb);
+  assert.deepEqual(historyList(s).map((w) => w.date), ['2026-11-20', '2026-11-10', '2026-11-01']);
+  assert.deepEqual(historyList(s, { from: '2026-11-05', to: '2026-11-15' }).map((w) => w.date), ['2026-11-10']);
+  assert.deepEqual(historyList(s, { exerciseId: exId(s, 'Bench Press') }).map((w) => w.date), ['2026-11-20', '2026-11-01']);
+  const tpl = templateDetail(s, s.t.templates[0].id);
+  assert.equal(tpl.items[0].exercise.name, 'Back Squat');
+  assert.equal(tpl.items[0].target_sets, 3);
+});

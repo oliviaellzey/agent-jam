@@ -61,23 +61,32 @@ export function personalRecords(sets) {
 }
 
 /**
- * Records broken over time, oldest first. A set is a record when it beats an earlier
- * best: heavier for its rep count, or a higher estimated 1-rep max. The very first set
- * at a rep count is not counted, so a new exercise doesn't flood the list.
+ * Records broken over time, oldest first. A set is a record when it beats the best
+ * from earlier days: heavier for its rep count, or a higher estimated 1-rep max.
+ * Sets on the same day are compared only with earlier days (warm-up ramps in one
+ * session aren't records), and the first day at a rep count doesn't count.
  */
 export function prEvents(sets) {
   const sorted = [...sets].filter((s) => s.reps >= 1 && s.weight_kg > 0).sort((a, b) => a.date.localeCompare(b.date));
   const best = {};
   let bestEst = null;
   const events = [];
-  for (const s of sorted) {
-    const est = e1rm(s.weight_kg, s.reps);
-    const kinds = [];
-    if (best[s.reps] != null && s.weight_kg > best[s.reps]) kinds.push('reps');
-    if (est != null && bestEst != null && est > bestEst) kinds.push('e1rm');
-    if (kinds.length) events.push({ ...s, e1rm: est, kinds });
-    if (best[s.reps] == null || s.weight_kg > best[s.reps]) best[s.reps] = s.weight_kg;
-    if (est != null && (bestEst == null || est > bestEst)) bestEst = est;
+  for (let i = 0; i < sorted.length;) {
+    const day = sorted[i].date;
+    const group = [];
+    while (i < sorted.length && sorted[i].date === day) group.push(sorted[i++]);
+    for (const s of group) {
+      const est = e1rm(s.weight_kg, s.reps);
+      const kinds = [];
+      if (best[s.reps] != null && s.weight_kg > best[s.reps]) kinds.push('reps');
+      if (est != null && bestEst != null && est > bestEst) kinds.push('e1rm');
+      if (kinds.length) events.push({ ...s, e1rm: est, kinds });
+    }
+    for (const s of group) {
+      const est = e1rm(s.weight_kg, s.reps);
+      if (best[s.reps] == null || s.weight_kg > best[s.reps]) best[s.reps] = s.weight_kg;
+      if (est != null && (bestEst == null || est > bestEst)) bestEst = est;
+    }
   }
   return events;
 }

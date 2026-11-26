@@ -59,6 +59,11 @@ test('record events: only when an earlier best is beaten', () => {
   assert.equal(ev[0].date, '2026-10-15');
   assert.deepEqual(ev[0].kinds, ['reps', 'e1rm']);
   assert.deepEqual(prEvents([]), []);
+  // a ramp within the first session is not a record
+  assert.deepEqual(prEvents([{ date: '2026-10-01', weight_kg: 60, reps: 8 }, { date: '2026-10-01', weight_kg: 70, reps: 8 }]), []);
+  // next session: only sets above the earlier days' best count, even several on one day
+  const ev2 = prEvents([{ date: '2026-10-01', weight_kg: 70, reps: 8 }, { date: '2026-10-08', weight_kg: 72.5, reps: 8 }, { date: '2026-10-08', weight_kg: 75, reps: 8 }]);
+  assert.deepEqual(ev2.map((e) => e.weight_kg), [72.5, 75]);
 });
 
 test('per-session summary', () => {
