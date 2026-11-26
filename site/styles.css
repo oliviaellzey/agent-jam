@@ -4,6 +4,7 @@
   --text: #ffffff; --text-2: #a1a1a8; --green: #22d47b; --green-ink: #22d47b; --track: #33333a;
   --water: #3ba4ff; --food: #ff8a3d; --sleep: #a08cff; --warn: #ffb020; --danger: #ff5c5c;
   --strava: #fc6a2b; --muted-series: #6e6e76; --grid: #26262b; --notice-bg: #0c0c0d; --overlay: rgb(0 0 0 / .7);
+  --c-weight: #3987e5; --c-waist: #d95926; --c-rhr: #e66767; --c-hrv: #199e70; --c-feel: #c98500;
   --cond: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Barlow", system-ui, -apple-system, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -16,7 +17,8 @@
   --bg: #f4f4f2; --panel: #ffffff; --raised: #ebebe7; --line: #dcdcd6;
   --text: #0b0b0b; --text-2: #55544f; --green: #1fbf6e; --green-ink: #0a7a42; --track: #e2e2dd;
   --water: #1f7fd6; --food: #d9621f; --sleep: #6c56d6; --warn: #b87a00; --danger: #c62828;
-  --strava: #d9531c; --muted-series: #9a9a94; --grid: #ececE8; --notice-bg: #fafaf8; --overlay: rgb(0 0 0 / .35);
+  --strava: #d9531c; --muted-series: #9a9a94; --grid: #ebebe6; --notice-bg: #fafaf8; --overlay: rgb(0 0 0 / .35);
+  --c-weight: #2a78d6; --c-waist: #eb6834; --c-rhr: #e34948; --c-hrv: #1baf7a; --c-feel: #eda100;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 var(--body); }
@@ -292,3 +294,38 @@ a.chip { text-decoration: none; display: inline-flex; align-items: center; }
 .filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .filters input, .filters select { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--text); font-size: 16px; width: 100%; }
 .section-title .link-btn { font-size: 14px; letter-spacing: 0; text-transform: none; font-family: var(--body); }
+
+/* ---- charts ---- */
+.chart { position: relative; margin-top: var(--s2); }
+.chart-box { position: relative; }
+.chart svg { display: block; touch-action: pan-y; }
+.chart .axis text { fill: var(--text-2); font: 11px var(--body); }
+.chart .axis .unit { font-weight: 600; }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .base { stroke: var(--text-2); stroke-width: 1; }
+.chart .target { stroke: var(--green); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .direct { fill: var(--text-2); font: 600 11px var(--body); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.chart .pt { stroke: var(--panel); stroke-width: 2; }
+.chart .cross { stroke: var(--text-2); stroke-dasharray: 3 3; }
+.chart .bar-g.dim path { opacity: .35; }
+.chart .tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 6px 10px; border-radius: 8px; font-size: 12px; pointer-events: none; white-space: nowrap; z-index: 2; }
+.chart .tip i, .legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
+.chart-table { margin-top: 6px; }
+.chart-table summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
+table.data { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+table.data th, table.data td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
+.spark { display: block; }
+.subtabs { background: var(--panel); }
+.range .chip { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.quick-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--s2); align-items: end; }
+.quick-add label, .measure-grid label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.quick-add input { min-height: 46px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--text); font-size: 16px; width: 100%; }
+.quick-add .btn { min-height: 46px; }
+.measure-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--s2); }
+.k-label { font: 700 13px var(--cond); letter-spacing: .06em; color: var(--text-2); text-transform: uppercase; }
+.big-num { font: 700 34px/1.1 var(--cond); }
+.big-num small { font: 500 14px var(--body); color: var(--text-2); }
+.card .form-error:empty { display: none; }
+.card .form-error { margin-top: 8px; color: var(--danger); font-size: 14px; }
