@@ -142,3 +142,69 @@ export function historyList(store, { from = null, to = null, exerciseId = null }
   }
   return [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
 }
+
+/**
+ * Save a cardio/other activity: one workout with one cardio entry.
+ * f: { id?, date, activity_type, duration_min, distance_km, avg_hr, rpe, name, notes }
+ */
+export function saveCardio(store, f) {
+  const cardio = { activity_type: f.activity_type, duration_min: f.duration_min, distance_km: f.distance_km, avg_hr: f.avg_hr, rpe: f.rpe };
+  const workoutFields = { date: f.date, name: f.name || null, notes: f.notes || null, duration_min: f.duration_min, overall_rpe: f.rpe };
+  if (f.id && store.get('workouts', f.id)) {
+    const existing = store.where('cardio', 'workout_id', f.id)[0];
+    // validate both before writing either
+    store.update('workouts', f.id, workoutFields);
+    if (existing) store.update('cardio', existing.id, cardio); else store.insert('cardio', { workout_id: f.id, ...cardio });
+    return store.get('workouts', f.id);
+  }
+  const w = store.insert('workouts', { ...workoutFields, source: 'manual' });
+  try { store.insert('cardio', { workout_id: w.id, ...cardio }); } catch (e) { store.remove('workouts', w.id); throw e; }
+  return w;
+}
+
+/** One-line description of a workout for lists. */
+export function workoutSummary(store, w) {
+  const ex = store.where('workout_exercises', 'workout_id', w.id);
+  const cardio = store.where('cardio', 'workout_id', w.id);
+  const setCount = ex.reduce((t, we) => t + store.where('sets', 'workout_exercise_id', we.id).length, 0);
+  return { kind: ex.length ? 'strength' : cardio.length ? 'cardio' : 'other', exercises: ex.length, sets: setCount, cardio: cardio[0] || null };
+}
+
+// ---- Strava ----
+const STRAVA_TO_ACTIVITY = { run: 'run', ride: 'bike', walk: 'walk', hike: 'walk', swim: 'swim', row: 'other', hiit: 'other', mobility: 'other', other: 'other' };
+
+/**
+ * Merge activities from the Strava function ({ stravaId, date, type, title, durationMin, distanceKm, avgHr }).
+ * Already-imported ones are skipped (your edits are kept). One matching a workout you
+ * logged yourself on the same day (same activity, or a strength session) is linked instead.
+ */
+export function mergeStrava(store, activities) {
+  let added = 0;
+  let linked = 0;
+  let newest = store.setting('strava_last_activity_date');
+  for (const a of activities) {
+    if (store.t.workouts.some((w) => w.strava_id === a.stravaId)) continue;
+    const activity = STRAVA_TO_ACTIVITY[a.type];
+    const sameDay = store.t.workouts.filter((w) => w.date === a.date && !w.strava_id);
+    const match = sameDay.find((w) => {
+      const s = workoutSummary(store, w);
+      return activity ? s.cardio?.activity_type === activity : s.kind === 'strength';
+    });
+    try {
+      if (match) {
+        store.update('workouts', match.id, { strava_id: a.stravaId });
+        const c = store.where('cardio', 'workout_id', match.id)[0];
+        if (c && c.distance_km == null && a.distanceKm != null) store.update('cardio', c.id, { distance_km: a.distanceKm });
+        linked++;
+      } else {
+        const minutes = Math.max(1, a.durationMin || 1);
+        const w = store.insert('workouts', { date: a.date, name: a.title, duration_min: minutes, source: 'strava', strava_id: a.stravaId });
+        if (activity) store.insert('cardio', { workout_id: w.id, activity_type: activity, duration_min: minutes, distance_km: a.distanceKm ?? null, avg_hr: a.avgHr ?? null });
+        added++;
+      }
+      if (!newest || a.date > newest) newest = a.date;
+    } catch { /* skip an activity Pulse can't store rather than stop the sync */ }
+  }
+  if (newest) store.setSetting('strava_last_activity_date', newest);
+  return { added, linked };
+}

@@ -75,3 +75,37 @@ test('history filters by date range and exercise; templates load in order', asyn
   assert.equal(tpl.items[0].exercise.name, 'Back Squat');
   assert.equal(tpl.items[0].target_sets, 3);
 });
+
+import { saveCardio, workoutSummary, mergeStrava } from '../site/js/queries.js';
+
+test('cardio: save, edit, and bad input leaves nothing behind', async () => {
+  const s = await fresh();
+  const w = saveCardio(s, { date: '2026-11-20', activity_type: 'run', duration_min: 32, distance_km: 5.2, avg_hr: 151, rpe: 6.5, name: 'Easy run' });
+  assert.deepEqual(workoutSummary(s, w).kind, 'cardio');
+  assert.equal(workoutSummary(s, w).cardio.distance_km, 5.2);
+  saveCardio(s, { id: w.id, date: '2026-11-20', activity_type: 'bike', duration_min: 60, distance_km: 25, rpe: 7 });
+  assert.equal(s.t.workouts.length, 1);
+  assert.equal(s.t.cardio[0].activity_type, 'bike');
+  assert.throws(() => saveCardio(s, { date: '2026-11-21', activity_type: 'run', duration_min: 0 }), /Duration/);
+  assert.equal(s.t.workouts.length, 1);
+  assert.throws(() => saveCardio(s, { date: '2026-11-21', activity_type: 'ski', duration_min: 30 }), /activity/);
+  assert.equal(s.t.workouts.length, 1);
+});
+
+test('Strava merge: adds new, skips known, links to same-day logs', async () => {
+  const s = await fresh();
+  saveCardio(s, { date: '2026-11-18', activity_type: 'run', duration_min: 30 });
+  saveStrengthWorkout(s, draftOf(s, '2026-11-19', [['Bench Press', [['100', '5']]]]), toKgLb);
+  const acts = [
+    { stravaId: '1', date: '2026-11-18', type: 'run', title: 'Morning Run', durationMin: 31, distanceKm: 5.1 },
+    { stravaId: '2', date: '2026-11-19', type: 'strength', title: 'Weights', durationMin: 50 },
+    { stravaId: '3', date: '2026-11-20', type: 'ride', title: 'Ride', durationMin: 60, distanceKm: 24, avgHr: 140 },
+    { stravaId: '4', date: '2026-11-21', type: 'mobility', title: 'Yoga', durationMin: 20 },
+  ];
+  assert.deepEqual(mergeStrava(s, acts), { added: 2, linked: 2 });
+  assert.equal(s.t.cardio.find((c) => c.workout_id === s.t.workouts[0].id).distance_km, 5.1);
+  assert.equal(s.t.cardio.find((c) => c.activity_type === 'bike').avg_hr, 140);
+  assert.equal(s.t.cardio.find((c) => c.activity_type === 'other').duration_min, 20);
+  assert.deepEqual(mergeStrava(s, acts), { added: 0, linked: 0 });
+  assert.equal(s.setting('strava_last_activity_date'), '2026-11-21');
+});

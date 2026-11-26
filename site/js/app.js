@@ -13,6 +13,11 @@ import * as exercise from './views/exercise.js';
 import * as templates from './views/templates.js';
 import * as summary from './views/summary.js';
 import * as settings from './views/settings.js';
+import * as cardio from './views/cardio.js';
+import * as stravaView from './views/strava.js';
+
+// Modules with actions/start-up but no page of their own.
+const HELPERS = [cardio, stravaView];
 
 // route name → [module, tab to highlight]
 export const ROUTES = {
@@ -69,7 +74,7 @@ const actions = {
   'close-sheet': closeSheet,
   go: (el) => go(el.dataset.to),
 };
-for (const [mod] of Object.values(ROUTES)) {
+for (const mod of [...Object.values(ROUTES).map(([m]) => m), ...HELPERS]) {
   for (const [k, fn] of Object.entries(mod.actions || {})) {
     if (actions[k]) console.warn(`duplicate action ${k}`);
     actions[k] = fn;
@@ -94,6 +99,7 @@ async function start() {
   current = parseHash(location.hash);
   ROUTES[current.name][0].enter?.(current);
   render();
+  stravaView.init(); // checks Strava in the background, re-renders when done
 }
 start().catch((err) => {
   console.error(err);
