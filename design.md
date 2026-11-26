@@ -79,3 +79,23 @@ Numbers use even-width digits so totals line up and don't jiggle when they chang
 - Numbers are the heroes: large, bold, and easy to read on a run.
 - Small rewards: bars fill smoothly, and a tile flashes green briefly when a goal is reached.
 - Readable in sunlight and at night: strong contrast, nothing important in thin grey text.
+
+## v2 additions (from the PRD)
+
+- **Calmer, data-forward Today screen:** the points scoreboard stays at the top. Below it are a few stat cards (a number, a unit, and an arrow comparing with the same point last week), then the weight sparkline, latest records and today's goals.
+- **Log workout is the most important screen:** big number boxes that open the number keypad, last session's sets shown as a hint on every exercise, a **Copy last** button, and a sticky **Finish** bar at the bottom.
+- **One colour per metric everywhere:**
+
+  | Metric | Colour |
+  |---|---|
+  | Weight | blue |
+  | Measurements | orange |
+  | Volume and 1-rep max | green |
+  | Sleep | violet |
+  | Resting heart rate | red |
+  | HRV | aqua |
+  | How you feel | amber |
+
+  Colours were checked with a colour-blindness validator, and every chart also has labels, a legend and a "Show as table" view, so meaning never relies on colour alone.
+- **Charts:** thin 2px lines, light gridlines, the unit on the axis, a readout when you tap or hover, and 4-week / 12-week / 1-year range toggles.
+- **Light theme:** same layout and one accent colour, with darker "ink" greens for text so everything meets WCAG AA contrast. An automated test checks every screen in both themes.

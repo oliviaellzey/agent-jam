@@ -1,92 +1,100 @@
 # Pulse Fitness Tracker
 
-A phone-friendly website for tracking workouts, goals, food, water, sleep and recovery, with pre-set workouts and automatic workout import from Strava (including Apple Watch workouts that sync to Strava). Every week is a game: earn points by hitting your goals and win the week.
+A phone-first fitness tracker website: log a workout in under a minute, see weekly trends that tell you what to do next, and keep every number yours. Sporty dark design (with a light mode), a weekly points scoreboard, and four tabs: **Today · Train · Fuel · Recover**.
 
-- **Today**: weekly scoreboard (points vs. the score you need to win), goal rows with a progress bar each (workouts, minutes, water, protein, sleep), quick-log buttons, a weeks-won streak, and a suggested next workout.
-- **Train**: 10 pre-set workouts to start and tick off exercise by exercise (with a progress bar), manual workout logging, Strava sync, and your recent workouts.
-- **Fuel**: water in ounces with +8/+16 oz buttons (goal 84 oz a day), meals with calories and protein, one-tap "add again", and a weekly check grid.
-- **Recover**: last night's sleep, an energy and soreness check-in, a recovery score with advice, and a 7-night sleep chart.
-- **Me** (top-right button): edit your goals, connect or disconnect Strava, export or import a backup.
+## What it does
 
-Plain HTML, CSS and JavaScript, with no build step. Your logs are saved in your browser on your device. The only server-side code is one small file for Strava sign-in, because Strava requires a secret key that must never be in a web page.
-
-## What's in the folder
-
-```
-site/                   the website (this is what Netlify publishes)
-  index.html, styles.css
-  js/app.js             screens, buttons, forms, saving
-  js/logic.js           points, streaks, recovery score, Strava merge
-  js/presets.js         the pre-set workout library (add your own here)
-netlify/functions/strava.mjs   Strava sign-in and activity fetching
-netlify.toml            tells Netlify where things are
-tests/                  automated checks (run: npm test)
-idea.md, design.md      the brief and the design notes
-sample.html             the approved sample screen
-references/             the visual reference image
-```
-
-## Put it online with Netlify
-
-The Strava file needs Netlify Functions. Netlify's drag-and-drop upload doesn't include functions, so use one of these instead.
-
-**Option A: from GitHub (easiest to keep updated)**
-
-1. Put this folder in a GitHub repository.
-2. In Netlify: **Add new site → Import an existing project → GitHub**, then pick the repository.
-3. Leave the build command empty; Netlify reads `netlify.toml` for the rest. Click **Deploy**.
-
-**Option B: from your computer with the Netlify CLI**
-
-```bash
-npx netlify-cli login
-```
-
-```bash
-npx netlify-cli deploy --prod
-```
-
-Run these inside this folder. The first time, choose "Create & configure a new site".
-
-You'll get an address like `https://your-site.netlify.app`. Open it on your phone. To get a home-screen icon, use Safari's **Share → Add to Home Screen** (on Android, Chrome's menu → **Add to Home screen**).
-
-## Connect Strava
-
-Strava only lets subscribers create an API application, so you need a Strava subscription for this. To get Apple Watch workouts into Strava automatically, in the Strava iPhone app turn on the Apple Health connection (Settings → Applications, Services, and Devices → Health).
-
-1. Go to <https://www.strava.com/settings/api> and create an API application. Any name works; for **Website**, enter your Netlify address.
-2. Set **Authorization Callback Domain** to your Netlify domain only, e.g. `your-site.netlify.app` (no `https://`).
-3. In Netlify: **Site configuration → Environment variables**, add:
-   - `STRAVA_CLIENT_ID`: from the Strava page
-   - `STRAVA_CLIENT_SECRET`: from the Strava page
-   - `SESSION_SECRET`: any long random text. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
-4. Redeploy: **Deploys → Trigger deploy**.
-5. On the site, tap **Connect** and approve on Strava's page. Your last year of activities is imported, and new ones sync automatically when you open the site (at most every 30 minutes), or when you tap **Sync**.
-
-Good to know:
-
-- If an activity matches a workout you logged yourself (same day and type), the two are linked instead of counted twice.
-- Editing an imported workout is safe; syncing won't overwrite your changes.
-- A new Strava API app can only be used by the person who created it. That's fine for personal use; Strava has a review process for sharing it with more people.
-
-## Points
-
-| Earn | Points |
+| Tab | What's there |
 |---|---|
-| Each workout, up to your weekly goal | 100 |
-| Hit your weekly minutes | 100 |
-| Each day you hit your water goal | 20 |
-| Each day you hit your protein goal | 20 |
-| Each night you hit your sleep goal | 20 |
+| **Today** | Weekly points scoreboard, Start workout / Repeat last / Log cardio, this week's workouts vs target, volume, average effort (RPE) and minutes with change vs the same point last week, weight 7-day average with a sparkline, last night's sleep, latest personal records, today's water/protein/sleep goals, weekly streak. **Week recap** shows any week vs the one before plus suggestions for next week. |
+| **Train** | **Log workout**: start empty, from a template, or repeat your last session; add exercises by search; each exercise shows last session's sets with **Copy last**; big number inputs with optional RPE; the draft autosaves. **Log cardio** (run, bike, walk, swim, other). **History** with date and exercise filters. **Exercise progress**: per exercise, charts of estimated 1-rep max, best set and weekly volume, plus a PR table. **Templates**, and **Strava** sync. |
+| **Fuel** | Water in ounces (+8/+16 oz), meals with calories and protein, one-tap "add again", weekly goal grid. |
+| **Recover** | **Sleep & recovery**: sleep, optional resting heart rate and HRV, a 1–5 "how I feel" score, with trend charts (raw values; no made-up readiness score). **Weight** with a 7-day moving average. **Measurements** (waist, hips, chest, arm, thigh). Charts have 4-week, 12-week and 1-year views. |
+| **Settings** (ME button) | Main goal, workouts per week, units (lb/kg, mi/km), target weight, daily goals, dark/light theme, exercise library (add, rename, archive), install instructions, export and import, sample data, delete all. |
 
-Reach 80% of the possible points to win the week. With the default goals that's 740 of 920.
+Estimated 1-rep max uses the Epley formula, weight × (1 + reps ÷ 30), and only for sets of 12 reps or fewer. A personal record is the heaviest weight for a rep count, or the highest estimated 1-rep max, beaten on a later day than the previous best.
 
 ## Your data
 
-Logs live in the browser's storage on the device you use. They aren't uploaded anywhere. Strava tokens are kept in an encrypted cookie that only the Strava function can read. To move to another phone or browser, use **Me → Export backup**, then **Import backup** on the new device. Clearing your browser's site data deletes your logs, so export a backup now and then.
+- Everything you log is stored **on your device**, in the browser's database (IndexedDB). Nothing goes to a server, and there are no analytics or trackers.
+- **Back up:** Settings → **Export backup (JSON)** saves everything in one file. **Export CSV** gives readable spreadsheets: sets, cardio, body, recovery, meals, water, exercises, templates.
+- **Restore or move devices:** Settings → **Import backup (JSON)** replaces the data on this device with the file. Every row is checked first, so a bad file changes nothing.
+- **iPhone note:** the home-screen app keeps its own copy of your data, separate from Safari. Export in one and import in the other to move data across. Installing to the home screen also stops Safari from clearing the data after weeks without a visit.
+- Pulse v1 data on the same device moves over automatically on first open. The old copy is kept in the browser under `pulse.v1.backup`.
 
-## Run the tests
+## Run it locally
+
+Requires Node.js 22 or newer. There's nothing to install for the site itself.
+
+```bash
+npm start
+```
+
+Then open http://localhost:8080. Strava shows as "not set up" locally.
+
+## Tests
 
 ```bash
 npm test
 ```
+
+This runs the unit tests for the calculations, data layer, points, insights, export and Strava function.
+
+```bash
+npm run e2e
+```
+
+This runs the browser tests for every main flow, including logging a 5-exercise repeat workout in 4 taps, dashboard load time with 2 years of data, export → import round trip, offline loading, and an accessibility check (labels and WCAG AA contrast on every screen in both themes). They use Playwright with Chromium; if Playwright isn't installed, install it once with `npx playwright install chromium`.
+
+## Put it online (Netlify)
+
+The site is plain files in `site/`, plus one server-side file for Strava (`netlify/functions/strava.mjs`). Connect the GitHub repository in Netlify (**Add new project → Import an existing project → GitHub**). `netlify.toml` already sets the publish folder and functions folder, and there's no build command. Every push to `main` redeploys.
+
+### Connect Strava
+
+Strava's API requires a Strava subscription.
+
+1. Create an API application at https://www.strava.com/settings/api. Set **Website** to your Netlify address, and **Authorization Callback Domain** to the domain only (e.g. `your-site.netlify.app`).
+2. In Netlify, under **Project configuration → Environment variables**, add `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` and `SESSION_SECRET` (any long random text). Then redeploy.
+3. On the site, tap **Connect** and approve on Strava. Your last year of activities imports, and new ones sync when you open Pulse (at most every 30 minutes). Activities matching a workout you logged yourself on the same day are linked, not duplicated, and your edits are kept on future syncs.
+
+To get Apple Watch workouts in, let the Strava iPhone app read workouts from Apple Health.
+
+### Install on your phone
+
+Open the site, then: **iPhone** Safari → Share → **Add to Home Screen**; **Android** Chrome menu → **Install app**. Pulse opens full screen and works offline.
+
+## How it's built
+
+```
+site/                    the website (published as-is)
+  index.html, styles.css design tokens (colours, spacing, radius) for dark and light
+  sw.js, manifest.webmanifest, icons/   offline support and home-screen install
+  js/app.js              router (#today, #log, #exercise/12, …) and actions
+  js/store.js            the data model: tables, constraints, export/restore
+  js/db.js               IndexedDB storage      js/data.js   start-up, v1 migration, seeding
+  js/calc.js             pure maths: 1RM, volume, PRs, moving average, consistency, week stats
+  js/points.js           weekly points          js/insights.js  next-week suggestions
+  js/queries.js          logic over the data (saving workouts, history, templates, Strava merge)
+  js/charts.js           SVG line/bar charts with readouts and table views
+  js/seed.js, demo.js    default exercise library and templates; demo data
+  js/views/*.js          one module per screen
+netlify/functions/strava.mjs   Strava sign-in and activity fetching
+tests/*.test.mjs         unit tests (node --test)
+tests/e2e/*.e2e.mjs      browser tests (Playwright)
+```
+
+**Data model** (all rows have `id`, `created_at`, `updated_at`; weights in kg and distances in km, converted for display): profile, exercises, workouts, workout_exercises, sets, cardio, body_metrics, recovery_logs, templates, template_exercises, plus meals, water and settings for Pulse's Fuel tab and Strava.
+
+**Differences from the PRD's suggested stack**, as agreed: the site stays plain HTML/CSS/JavaScript on Netlify instead of Next.js + SQLite, because SQLite needs a server with a permanent disk and Netlify doesn't have one. The equivalents are:
+
+| PRD suggestion | Pulse uses |
+|---|---|
+| SQLite + Drizzle | IndexedDB, with the same tables and constraints |
+| Next.js routes | hash routing |
+| Tailwind | CSS variables as design tokens |
+| Recharts | small SVG charts |
+| Zod | shared validation in `store.js` |
+| Vitest | Node's built-in test runner |
+
+The trade-off is that data lives on one device unless you export and import. TypeScript, lint and format tooling would add dependencies, so they're left out for now. Single-password login is ready on the `password-gate` branch for if the site ever goes public.
