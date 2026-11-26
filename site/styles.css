@@ -352,3 +352,9 @@ a.stat { color: inherit; text-decoration: none; }
 .feel .seg { min-width: 0; }
 .feel .seg span { display: flex; flex-direction: column; line-height: 1.1; font-size: 17px; padding: 6px 2px; }
 .feel .seg small { font-size: 10px; font-weight: 500; color: var(--text-2); }
+.week-pick { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); text-align: center; }
+.tips { list-style: none; margin: 0; padding: 0 var(--s4); display: grid; gap: var(--s2); }
+.tips li { background: var(--panel); border-radius: var(--r); padding: 12px 14px 12px 40px; position: relative; line-height: 1.45; }
+.tips li::before { content: "→"; position: absolute; left: 14px; top: 12px; color: var(--green-ink); font-weight: 700; }
+table.recap th { font-weight: 500; color: var(--text-2); }
+table.recap td:last-child { width: 1%; white-space: nowrap; }
