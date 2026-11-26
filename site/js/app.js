@@ -140,7 +140,7 @@ function renderToday() {
 
   ${notice}
 
-  <h2 class="section-title">Goals <small>actual vs goal</small></h2>
+  <h2 class="section-title">Goals <button class="link-btn" data-action="profile" style="font-size:14px">Edit goals</button></h2>
   <div class="rows">
     ${goalRow('workouts', 'Workouts', 'var(--green)', `${w.workouts.length} <span class="of">/ ${g.workoutsPerWeek}</span>`,
       w.workouts.length, g.workoutsPerWeek, isThis ? 'this week' : 'last week', `${w.workoutsToGo} to go`, w.workouts.length >= g.workoutsPerWeek)}
