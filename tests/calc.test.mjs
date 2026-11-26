@@ -136,6 +136,9 @@ test('week stats from tables', () => {
   assert.equal(w.sleep_nights, 2);
   assert.equal(w.weight_avg_kg, 79.5);
   assert.equal(w.distance_km, 5);
+  const partial = weekStats(t, '2026-11-16', 3, '2026-11-17');
+  assert.equal(partial.workouts, 1); // only Monday–Tuesday
+  assert.equal(partial.avg_sleep, 7);
   const empty = weekStats({ workouts: [], workout_exercises: [], sets: [], cardio: [], recovery_logs: [], body_metrics: [] }, '2026-11-16', 3);
   assert.deepEqual([empty.workouts, empty.volume_kg, empty.avg_rpe, empty.avg_sleep, empty.weight_avg_kg], [0, 0, null, null, null]);
 });

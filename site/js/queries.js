@@ -208,3 +208,34 @@ export function mergeStrava(store, activities) {
   if (newest) store.setSetting('strava_last_activity_date', newest);
   return { added, linked };
 }
+
+/** Every exercise's dated sets in one pass: Map(exercise_id → sets oldest first). */
+export function setsByExercise(store) {
+  const t = store.t;
+  const weMap = new Map(t.workout_exercises.map((we) => [we.id, we]));
+  const out = new Map();
+  for (const s of t.sets) {
+    const we = weMap.get(s.workout_exercise_id);
+    const w = we && store.get('workouts', we.workout_id);
+    if (!w) continue;
+    if (!out.has(we.exercise_id)) out.set(we.exercise_id, []);
+    out.get(we.exercise_id).push({ date: w.date, workout_id: w.id, weight_kg: s.weight_kg, reps: s.reps, rpe: s.rpe });
+  }
+  for (const list of out.values()) list.sort((a, b) => a.date.localeCompare(b.date));
+  return out;
+}
+
+/** Most recent records across all exercises (one per exercise per day), newest first. */
+export function latestRecords(store, { since = '0000-01-01', limit = 3 } = {}) {
+  const out = [];
+  for (const [exId, sets] of setsByExercise(store)) {
+    const byDay = new Map();
+    for (const e of prEvents(sets)) {
+      if (e.date < since) continue;
+      const cur = byDay.get(e.date);
+      if (!cur || (e.e1rm ?? 0) > (cur.e1rm ?? 0)) byDay.set(e.date, e);
+    }
+    for (const e of byDay.values()) out.push({ ...e, exercise_id: exId, exercise: store.get('exercises', exId)?.name });
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date) || (b.e1rm ?? 0) - (a.e1rm ?? 0)).slice(0, limit);
+}

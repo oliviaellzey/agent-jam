@@ -133,3 +133,17 @@ test('demo data is deterministic and its records match the calculation module', 
   assert.equal(pr.byReps[5].weight_kg, Math.max(...raw.filter((s) => s.reps === 5).map((s) => s.weight_kg)));
   assert.ok(prEvents(setsForExercise(a, bench)).length > 0, 'progression produces records over time');
 });
+
+import { latestRecords, setsByExercise } from '../site/js/queries.js';
+
+test('latest records across exercises, newest first, one per exercise per day', async () => {
+  const s = await fresh();
+  saveStrengthWorkout(s, draftOf(s, '2026-11-01', [['Bench Press', [['100', '5']]], ['Back Squat', [['150', '5']]]]), toKgLb);
+  saveStrengthWorkout(s, draftOf(s, '2026-11-08', [['Bench Press', [['105', '5'], ['110', '5']]]]), toKgLb);
+  saveStrengthWorkout(s, draftOf(s, '2026-11-15', [['Back Squat', [['160', '5']]]]), toKgLb);
+  const r = latestRecords(s);
+  assert.deepEqual(r.map((x) => [x.exercise, x.date]), [['Back Squat', '2026-11-15'], ['Bench Press', '2026-11-08']]);
+  assert.ok(Math.abs(r[1].weight_kg - 110 * 0.45359237) < 0.01);
+  assert.deepEqual(latestRecords(s, { since: '2026-11-10' }).map((x) => x.exercise), ['Back Squat']);
+  assert.equal(setsByExercise(s).get(exId(s, 'Bench Press')).length, 3);
+});

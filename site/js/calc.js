@@ -164,9 +164,10 @@ export function workoutEffort(workout, setRows, cardioRows) {
 /**
  * Summary of one week from plain table arrays (see store.t):
  * workouts vs target, minutes, volume, average effort, sleep, weight trend, distance.
+ * `through` (optional) stops early, e.g. to compare with the same point last week.
  */
-export function weekStats(t, start, target) {
-  const end = addDays(start, 6);
+export function weekStats(t, start, target, through = null) {
+  const end = through && through < addDays(start, 6) ? through : addDays(start, 6);
   const inWeek = (d) => d >= start && d <= end;
   const workouts = t.workouts.filter((w) => inWeek(w.date));
   const ids = new Set(workouts.map((w) => w.id));

@@ -335,3 +335,13 @@ a.item.rowlink { all: unset; display: flex; align-items: center; gap: 12px; widt
 .right-num .sub { font: 400 12px var(--body); color: var(--text-2); }
 .pr-table tr.best td { font-weight: 700; color: var(--green-ink); }
 .link-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s2); }
+a.stat { color: inherit; text-decoration: none; }
+.stat .bar { height: 6px; margin-top: 4px; }
+.goal-line { display: grid; gap: 8px; }
+.goal-line + .goal-line { margin-top: 12px; }
+.goal-line .head { display: flex; justify-content: space-between; align-items: baseline; }
+.goal-line .name { display: flex; align-items: center; gap: 8px; font: 700 14px var(--cond); letter-spacing: .06em; color: var(--text-2); text-transform: uppercase; }
+.goal-line .val { font: 700 22px var(--cond); }
+.goal-line .val .of { color: var(--text-2); font-weight: 600; }
+.panel { background: var(--panel); border-radius: 12px; padding: 14px; }
+.sheet .panel + p, .sheet p + .panel { margin-top: 12px; }
