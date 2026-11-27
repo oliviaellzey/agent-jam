@@ -168,3 +168,9 @@ test('a profile saved before newer goals existed loads with their defaults fille
   await store.flush();
   assert.equal(adapter.data.profile[0].steps_goal, 10000); // and saved
 });
+
+test('profile() never returns a missing goal, even before the saved row is updated', async () => {
+  const { store } = await fresh();
+  delete store.t.profile[0].steps_goal; // simulate an in-memory row from an older version
+  assert.equal(store.profile().steps_goal, 10000);
+});

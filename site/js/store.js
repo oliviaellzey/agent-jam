@@ -251,7 +251,12 @@ export function createStore(adapter, { now = () => new Date().toISOString(), onE
       if (t.exercises.some((e) => e.name.toLowerCase() === name.toLowerCase())) fail(`An exercise called "${name}" already exists`);
     },
 
-    profile: () => t.profile[0],
+    /** The profile, with defaults for any goal it was saved without (never undefined). */
+    profile: () => {
+      const p = t.profile[0];
+      for (const [k, v] of Object.entries(DEFAULT_PROFILE)) if (p[k] === undefined) p[k] = v;
+      return p;
+    },
     setting: (key, fallback = null) => t.settings.find((r) => r.key === key)?.value ?? fallback,
     setSetting(key, value) {
       const row = t.settings.find((r) => r.key === key);
