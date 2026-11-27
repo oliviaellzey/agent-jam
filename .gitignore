@@ -3,3 +3,4 @@
 node_modules/
 agent-jam.zip
 .dev.vars
+.wrangler/
