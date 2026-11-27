@@ -22,3 +22,8 @@ test('link values become today\'s fields; bad ones are skipped', () => {
   assert.deepEqual(parseHealthLink('steps=9000&rhr=7&hrv=abc'), { fields: { steps: 9000 }, skipped: ['resting HR', 'HRV'] });
   assert.deepEqual(parseHealthLink(new URLSearchParams('rhr=61.6')), { fields: { resting_hr: 62 }, skipped: [] });
 });
+
+test('a list of step samples (one per line) is added up', () => {
+  assert.deepEqual(parseHealthLink(`steps=${encodeURIComponent('1,204\n356\n2,040 count')}&rhr=55`).fields, { steps: 3600, resting_hr: 55 });
+  assert.deepEqual(parseHealthLink(`steps=${encodeURIComponent('120 count; 80 count')}`).fields, { steps: 200 });
+});

@@ -32,7 +32,13 @@ export function parseHealthLink(query) {
   const skipped = [];
   for (const [param, f] of Object.entries(FIELDS)) {
     if (!params.has(param) || params.get(param).trim() === '') continue;
-    const n = firstNumber(params.get(param));
+    let n = firstNumber(params.get(param));
+    // Steps can arrive as a list of samples, one per line (no adding-up step in the
+    // Shortcut): add them together. Heart values always use the single latest reading.
+    if (param === 'steps') {
+      const parts = params.get(param).split(/[\r\n;]+/).map(firstNumber).filter((x) => x != null);
+      if (parts.length > 1) n = parts.reduce((a, b) => a + b, 0);
+    }
     if (n == null || n < f.min || n > f.max) { skipped.push(f.label); continue; }
     fields[f.key] = f.round ? Math.round(n * 10 ** f.round) / 10 ** f.round : Math.round(n);
   }

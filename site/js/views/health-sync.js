@@ -60,12 +60,12 @@ function setupSheet() {
     <ol class="steps">
       ${step(1, 'New Shortcut', `<p>Open <b>Shortcuts</b> → <b>+</b>. Name it ${pill('Send to Pulse')}.</p>`)}
       ${step(2, 'Today\'s steps', `<p>Add ${pill('Find Health Samples')}. Set <b>Type</b> to ${pill('Steps')}, then <b>Add Filter</b>: ${pill('Start Date')} ${pill('is today')}. Allow Health access when asked.</p>`)}
-      ${step(3, 'Add them up', `<p>Add ${pill('Calculate Statistics')}, set to ${pill('Sum')}. It uses the steps from step 2.</p><p class="muted">If you can't find Calculate Statistics, open step 2's options instead and set <b>Group By</b> to ${pill('Day')}.</p>`)}
+      ${step(3, 'Add them up (optional)', `<p>Easiest: in step 2, tap <b>Show More</b> and set <b>Group By</b> to ${pill('Day')}, so it returns today's total.</p><p class="muted">Or add ${pill('Calculate Statistics')} set to ${pill('Sum')} (search "Statistics"; it's under Scripting → Math). If you find neither, skip this step: Pulse adds up the step counts itself.</p>`)}
       ${step(4, 'Resting heart rate', `<p>Add another ${pill('Find Health Samples')}. <b>Type</b>: ${pill('Resting Heart Rate')}. Sort by ${pill('Start Date')}, order ${pill('Latest First')}, <b>Limit</b> on, ${pill('1')}.</p>`)}
       ${step(5, 'HRV', `<p>Add one more ${pill('Find Health Samples')}. <b>Type</b>: ${pill('Heart Rate Variability')}, with the same sort, order and limit of 1.</p>`)}
       ${step(6, 'The link to Pulse', `<p>Add ${pill('Text')}. Paste this first:</p>
         <div class="copy-box"><code id="health-link">${esc(linkBase())}</code><button type="button" class="btn small" data-action="health-copy">Copy</button></div>
-        <p>Right after it, insert the result of step 3. Type ${pill('&amp;rhr=')} and insert the result of step 4, then type ${pill('&amp;hrv=')} and insert the result of step 5. No spaces anywhere.</p>
+        <p>Right after it, insert the steps result (from step 3, or from step 2 if you skipped step 3). Type ${pill('&amp;rhr=')} and insert the result of step 4, then type ${pill('&amp;hrv=')} and insert the result of step 5. No spaces anywhere.</p>
         <p class="muted">To insert a result: tap where it goes, then tap <b>Select Variable</b> and tap that step's output. For steps 4 and 5, tap the inserted variable and choose <b>Value</b> so only the number goes in.</p>`)}
       ${step(7, 'Open it', `<p>Add ${pill('Open URLs')}, then tap <b>Done</b>.</p>`)}
     </ol>
