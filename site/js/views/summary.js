@@ -48,6 +48,8 @@ export function render(route) {
     ${row('Weight, 7-day avg', cur.weight_avg_kg != null ? un.weightStr(cur.weight_avg_kg) : '—', delta(un.weight(cur.weight_avg_kg), un.weight(prev.weight_avg_kg), { unit: ` ${un.w}`, better: 'none' }))}
     ${row('Water goal days', `${pts.waterDays} / 7`, '')}
     ${row('Protein goal days', `${pts.proteinDays} / 7`, '')}
+    ${row('Steps', cur.avg_steps != null ? `${Math.round(cur.avg_steps).toLocaleString()} a day` : '—', delta(cur.steps_total || null, prev.steps_total || null, { asPct: true }))}
+    ${row('Step goal days', `${pts.stepsDays} / 7`, '')}
   </tbody></table></div>
   ${prs.length ? `<h2 class="section-title">Records 🏆</h2><ul class="list">${prs.map((r) => `<li><a class="item rowlink" href="#exercise/${r.exercise_id}"><span class="grow"><div class="title">${esc(r.exercise)}</div><div class="sub">${fmtShort(r.date)}</div></span><span class="right-num"><b>${un.weight(r.weight_kg)}</b> <small>${un.w} × ${r.reps}</small></span></a></li>`).join('')}</ul>` : ''}
   <h2 class="section-title">Workouts</h2>

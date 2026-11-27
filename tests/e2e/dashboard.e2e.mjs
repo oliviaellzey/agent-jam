@@ -37,7 +37,7 @@ test('dashboard loads in under 1 second with 2 years of data', async () => {
 
 test('cards show this week vs target, volume, effort, weight trend, records and goals', async () => {
   const p = t.page;
-  for (const k of ['Workouts', 'Volume', 'Avg effort', 'Minutes', 'Weight · 7-day avg', "Last night's sleep"]) {
+  for (const k of ['Workouts', 'Volume', 'Avg effort', 'Minutes', 'Steps', 'Weight · 7-day avg', "Last night's sleep"]) {
     assert.ok(await p.isVisible(`.stat .k:text-is("${k}")`), k);
   }
   assert.ok(await p.isVisible('.stat .spark'));

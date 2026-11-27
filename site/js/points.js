@@ -1,5 +1,5 @@
 // Weekly points scoreboard (pure). Earn points for workouts, weekly minutes, and
-// each day you hit your water, protein and sleep goals. Reach 80% to win the week.
+// each day you hit your water, protein, sleep and steps goals. Reach 80% to win the week.
 import { addDays, daysBetween, weekDates } from './dates.js';
 import { workoutMinutes } from './calc.js';
 
@@ -16,6 +16,7 @@ export function nutritionOn(t, date) {
   return out;
 }
 export const sleepOn = (t, date) => t.recovery_logs.find((r) => r.date === date)?.sleep_hours ?? null;
+export const stepsOn = (t, date) => t.recovery_logs.find((r) => r.date === date)?.steps ?? null;
 
 /** Points for the week starting `start` (Monday). `asOf` (today) limits days left. */
 export function weekPoints(t, profile, start, asOf) {
@@ -27,11 +28,13 @@ export function weekPoints(t, profile, start, asOf) {
     water: waterOn(t, d),
     protein: proteinOn(t, d),
     sleep: sleepOn(t, d),
+    steps: stepsOn(t, d),
   }));
   for (const d of days) {
     d.waterHit = d.water >= profile.water_oz;
     d.proteinHit = d.protein >= profile.protein_g;
     d.sleepHit = d.sleep != null && d.sleep >= profile.sleep_h;
+    d.stepsHit = d.steps != null && d.steps >= profile.steps_goal;
   }
   const count = (k) => days.filter((d) => d[k]).length;
   const breakdown = {
@@ -40,9 +43,10 @@ export function weekPoints(t, profile, start, asOf) {
     water: count('waterHit') * POINTS.dailyGoal,
     protein: count('proteinHit') * POINTS.dailyGoal,
     sleep: count('sleepHit') * POINTS.dailyGoal,
+    steps: count('stepsHit') * POINTS.dailyGoal,
   };
   const points = Object.values(breakdown).reduce((a, b) => a + b, 0);
-  const maxPoints = profile.weekly_target * POINTS.workout + POINTS.minutesGoal + 3 * 7 * POINTS.dailyGoal;
+  const maxPoints = profile.weekly_target * POINTS.workout + POINTS.minutesGoal + 4 * 7 * POINTS.dailyGoal; // water, protein, sleep, steps
   const goalPoints = Math.round((maxPoints * WIN_SHARE) / 10) * 10;
   return {
     start, end, days, breakdown, points, maxPoints, goalPoints,
@@ -51,6 +55,6 @@ export function weekPoints(t, profile, start, asOf) {
     pct: Math.min(100, Math.round((points / goalPoints) * 100)),
     daysLeft: asOf && asOf >= start && asOf <= end ? daysBetween(asOf, end) : 0,
     workoutsToGo: Math.max(0, profile.weekly_target - workouts.length),
-    waterDays: count('waterHit'), proteinDays: count('proteinHit'), sleepDays: count('sleepHit'),
+    waterDays: count('waterHit'), proteinDays: count('proteinHit'), sleepDays: count('sleepHit'), stepsDays: count('stepsHit'),
   };
 }

@@ -6,10 +6,10 @@ A phone-first fitness tracker website: log a workout in under a minute, see week
 
 | Tab | What's there |
 |---|---|
-| **Today** | Weekly points scoreboard, Start workout / Repeat last / Log cardio, this week's workouts vs target, volume, average effort (RPE) and minutes with change vs the same point last week, weight 7-day average with a sparkline, last night's sleep, latest personal records, today's water/protein/sleep goals, weekly streak. **Week recap** shows any week vs the one before plus suggestions for next week. |
+| **Today** | Weekly points scoreboard (workouts, minutes, and daily water, protein, sleep and steps goals), Start workout / Repeat last / Log cardio, this week's workouts vs target, volume, average effort (RPE), minutes and steps (daily average, days at goal) with change vs the same point last week, weight 7-day average with a sparkline, last night's sleep, latest personal records, today's water/protein/sleep goals, weekly streak. **Week recap** shows any week vs the one before plus suggestions for next week. |
 | **Train** | **Log workout**: start empty, from a template, or repeat your last session; add exercises by search; each exercise shows last session's sets with **Copy last**; big number inputs with optional RPE; the draft autosaves. **Log cardio** (run, bike, walk, swim, other). **History** with date and exercise filters. **Exercise progress**: per exercise, charts of estimated 1-rep max, best set and weekly volume, plus a PR table. **Templates**, and **Strava** sync. |
 | **Fuel** | Hydration in ounces (+8/+16 oz) and daily goals for calories, protein, carbs, fat and fiber, each with a progress bar. **📷 Snap a meal**: add a photo and/or a description and AI estimates the nutrition, which you can adjust before saving. Meals can also be added by hand, with one-tap "add again". |
-| **Recover** | **Sleep & recovery**: sleep, steps, optional resting heart rate and HRV, a 1–5 "how I feel" score, with trend charts (raw values; no made-up readiness score). **Weight** with a 7-day moving average. Charts have 4-week, 12-week and 1-year views. |
+| **Recover** | **Sleep & recovery**: sleep, optional resting heart rate and HRV, a 1–5 "how I feel" score, with trend charts (raw values; no made-up readiness score). **Weight** with a 7-day moving average. Charts have 4-week, 12-week and 1-year views. |
 | **Settings** (ME button) | Main goal, workouts per week, units (lb/kg, mi/km), target weight, daily goals, dark/light theme, exercise library (add, rename, archive), install instructions, export and import, sample data, delete all. |
 
 Estimated 1-rep max uses the Epley formula, weight × (1 + reps ÷ 30), and only for sets of 12 reps or fewer. A personal record is the heaviest weight for a rep count, or the highest estimated 1-rep max, beaten on a later day than the previous best.
@@ -63,9 +63,9 @@ To get Apple Watch workouts in, let the Strava iPhone app read workouts from App
 
 ### Sync steps, resting heart rate and HRV from Apple Health
 
-A Shortcut you build once in Apple's Shortcuts app reads today's steps, your latest resting heart rate and your latest HRV from Apple Health. It then opens Pulse with them in the link, for example `/#health?steps=8432&rhr=55&hrv=48.2`, and Pulse saves them to today's Recover entry. Running it again just updates today's numbers, and each sync can be undone. The numbers travel in the link on your phone, with no server involved.
+A Shortcut you build once in Apple's Shortcuts app reads today's steps, your latest resting heart rate and your latest HRV from Apple Health. It then opens Pulse with them in the link, for example `/#health?steps=8432&rhr=55&hrv=48.2`, and Pulse saves them for today: steps show on Today and count toward the weekly points, and heart data goes to Recover. Running it again just updates today's numbers, and each sync can be undone. The numbers travel in the link on your phone, with no server involved.
 
-Step-by-step instructions, with a copy button for your link, are in the site: **Recover → Apple Health → Set up**, or **ME → Apple Health**. Set the Shortcut to run every evening from the Shortcuts **Automation** tab. Steps have a daily goal (default 10,000, changeable in Settings) shown on Today. Sleep is still logged by hand, because adding up Apple's sleep stages reliably in Shortcuts is error-prone.
+Step-by-step instructions, with a copy button for your link, are in the site: **Recover → Apple Health → Set up**, or **ME → Apple Health**. Set the Shortcut to run every evening from the Shortcuts **Automation** tab. Steps have a daily goal (default 10,000, changeable in Settings); each day you hit it earns 20 points. Steps can also be entered by hand from the Steps row on Today. Sleep is still logged by hand, because adding up Apple's sleep stages reliably in Shortcuts is error-prone.
 
 ### Turn on AI meal estimates
 

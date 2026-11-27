@@ -185,6 +185,7 @@ export function weekStats(t, start, target, through = null) {
     if (e != null) efforts.push(e);
   }
   const sleep = t.recovery_logs.filter((r) => inWeek(r.date)).map((r) => r.sleep_hours);
+  const steps = t.recovery_logs.filter((r) => inWeek(r.date) && r.steps != null).map((r) => r.steps);
   const weights = t.body_metrics.filter((b) => b.weight_kg != null).map((b) => ({ date: b.date, value: b.weight_kg }));
   const ma = movingAverage(weights).filter((p) => p.date <= end);
   return {
@@ -197,6 +198,9 @@ export function weekStats(t, start, target, through = null) {
     volume_kg: vol,
     avg_rpe: mean(efforts),
     avg_sleep: mean(sleep),
+    steps_total: steps.reduce((a, b) => a + b, 0),
+    avg_steps: mean(steps),
+    steps_days: steps.length,
     sleep_nights: sleep.filter((x) => x != null).length,
     weight_avg_kg: ma.length ? ma.at(-1).avg : null,
     distance_km: cardio.reduce((tot, c) => tot + (c.distance_km || 0), 0),

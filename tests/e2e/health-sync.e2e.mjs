@@ -44,19 +44,29 @@ test('a broken link explains itself and changes nothing', async () => {
   assert.equal((await todayRow()).steps, 8432);
 });
 
-test('Recover shows the Apple Health box, a steps chart, and the setup steps with a copyable link', async () => {
+test('steps live on Today: weekly card, manual entry, and points; Recover keeps heart data only', async () => {
   const p = t.page;
+  await p.goto(`${t.url}/#today`);
+  await p.waitForSelector('[data-stat=steps]');
+  assert.match(await p.textContent('[data-stat=steps]'), /8,432/);
+  // enter steps by hand from the Today row
+  await p.click('[data-row=steps] [data-action=steps-edit]');
+  await p.fill('#sheet input[name=steps]', '10500');
+  await p.click('#sheet button:has-text("Save")');
+  assert.equal((await todayRow()).steps, 10500);
+  assert.ok(await p.isVisible('[data-row=steps] .won'));
+  assert.match(await p.textContent('[data-stat=steps] .right-num'), /^1/);
+  // points explanation includes steps
+  await p.click('[data-action=how-points]');
+  assert.ok(await p.isVisible('#sheet >> text=steps'));
+  await p.click('#sheet [data-action=close-sheet] >> nth=0');
+  // Recover: Apple Health box and heart charts, but no steps chart or field
   await p.goto(`${t.url}/#recover/sleep`);
-  await p.waitForSelector('#chart-steps svg');
+  await p.waitForSelector('#chart-hrv svg');
   assert.ok(await p.isVisible('.card h3:text-is("Apple Health")'));
+  assert.equal(await p.locator('#chart-steps').count(), 0);
+  assert.equal(await p.locator('[data-inline-form=recovery] input[name=steps]').count(), 0);
   await p.click('[data-action=health-setup]');
   assert.match(await p.textContent('#health-link'), /\/#health\?steps=$/);
-  assert.ok(await p.isVisible('#sheet >> text=Heart Rate Variability'));
-  await p.click('#sheet [data-action=close-sheet] >> nth=0');
-  // manual steps entry also works
-  if (!(await p.isVisible('[data-inline-form=recovery] input[name=steps]'))) await p.click('[data-inline-form=recovery] details summary');
-  await p.fill('[data-inline-form=recovery] input[name=steps]', '9100');
-  await p.click('[data-inline-form=recovery] button:has-text("Save")');
-  assert.equal((await todayRow()).steps, 9100);
   assert.deepEqual(t.errors, []);
 });

@@ -1,7 +1,7 @@
 // Today (dashboard, F8): weekly points scoreboard, start workout, this week's stats
 // with change vs last week, weight trend, latest records, today's goals, streak.
 import { store } from '../data.js';
-import { esc, bar, plural, fmtDate, fmtShort, fmtH, delta, round1 } from '../ui.js';
+import { esc, bar, plural, fmtDate, fmtShort, fmtH, delta, round1, toast } from '../ui.js';
 import { units, fmtMin } from '../fmt.js';
 import { today, weekStart, addDays } from '../dates.js';
 import { weekStats, movingAverage, weeklyConsistency } from '../calc.js';
@@ -10,6 +10,7 @@ import { lastStrengthWorkout, latestRecords } from '../queries.js';
 import { sparkline, COLORS } from '../charts.js';
 import { openSheet } from '../ui.js';
 import { draftInProgress } from './log.js';
+import { render as rerender } from '../app.js';
 import { noticeHtml } from './strava.js';
 import { noticeHtml as healthNotice } from './health-sync.js';
 import { glassesToGo } from './fuel.js';
@@ -85,6 +86,10 @@ export function render() {
     <div class="stat"><div class="k">Volume</div><div class="v">${un.volumeStr(cur.volume_kg).replace(` ${un.w}`, '')}<small>${un.w}</small></div><div class="small muted">weight × reps</div>${delta(cur.volume_kg, prev.volume_kg || null, { asPct: true })}</div>
     <div class="stat"><div class="k">Avg effort</div><div class="v">${cur.avg_rpe != null ? round1(cur.avg_rpe) : '—'}<small>RPE</small></div><div class="small muted">${cur.avg_rpe != null ? 'out of 10' : 'add RPE when logging'}</div>${delta(cur.avg_rpe, prev.avg_rpe, { better: 'none' })}</div>
     <div class="stat"><div class="k">Minutes</div><div class="v">${Math.round(cur.minutes)}<small>/ ${p.minutes_target}</small></div>${bar(cur.minutes, p.minutes_target, '', 'Minutes vs target')}${delta(cur.minutes, prev.minutes, { unit: ' min' })}</div>
+    <div class="stat wide" data-stat="steps"><div class="row-between"><div class="grow"><div class="k">Steps</div><div class="v">${cur.avg_steps != null ? Math.round(cur.avg_steps).toLocaleString() : '—'}<small>a day avg</small></div></div>
+      <div class="right-num"><b>${pts.stepsDays}</b><small> / 7</small><div class="sub">days at ${p.steps_goal.toLocaleString()}</div></div></div>
+      ${bar(pts.stepsDays, 7, '', 'Days at step goal this week')}
+      <div class="row-between"><span class="small muted">${cur.steps_total ? `${cur.steps_total.toLocaleString()} this week` : 'Sync from your iPhone or tap Steps below to add them'}</span>${delta(cur.steps_total || null, prev.steps_total || null, { asPct: true })}</div></div>
   </div>
 
   <div class="stats" style="margin-top:8px">
@@ -106,7 +111,7 @@ export function render() {
   <div class="rows">
     ${goalRow('water', 'Hydration', 'var(--water)', `${Math.round(water)} <span class="of">/ ${p.water_oz} oz</span>`, water, p.water_oz, `${pts.waterDays}/7 days this week`, `<button class="link-btn" data-action="water" data-oz="8">+8 oz</button> · ${glassesToGo(p.water_oz - water)}`, water >= p.water_oz)}
     ${goalRow('protein', 'Protein', 'var(--food)', `${Math.round(protein)} <span class="of">/ ${p.protein_g} g</span>`, protein, p.protein_g, `${pts.proteinDays}/7 days this week`, `<button class="link-btn" data-action="meal-new">Add meal</button>`, protein >= p.protein_g)}
-    ${goalRow('steps', 'Steps', 'var(--green)', `${(night?.steps ?? 0).toLocaleString()} <span class="of">/ ${p.steps_goal.toLocaleString()}</span>`, night?.steps ?? 0, p.steps_goal, night?.steps != null ? 'from Apple Health or logged' : 'not synced yet today', '<button class="link-btn" data-action="health-setup">Sync from iPhone</button>', (night?.steps ?? 0) >= p.steps_goal)}
+    ${goalRow('steps', 'Steps', 'var(--green)', `${(night?.steps ?? 0).toLocaleString()} <span class="of">/ ${p.steps_goal.toLocaleString()}</span>`, night?.steps ?? 0, p.steps_goal, `${pts.stepsDays}/7 days this week`, '<button class="link-btn" data-action="steps-edit">Enter</button> · <button class="link-btn" data-action="health-setup">Sync from iPhone</button>', (night?.steps ?? 0) >= p.steps_goal)}
     ${goalRow('sleep', 'Sleep', 'var(--sleep)', `${night?.sleep_hours != null ? fmtH(night.sleep_hours) : '—'} <span class="of">/ ${fmtH(p.sleep_h)}</span>`, night?.sleep_hours ?? 0, p.sleep_h, `${pts.sleepDays}/7 nights this week`, '<a class="link-btn" href="#recover/sleep">Log sleep</a>', night?.sleep_hours != null && night.sleep_hours >= p.sleep_h)}
   </div>
 
@@ -119,6 +124,24 @@ export function render() {
 }
 
 export const actions = {
+  'steps-edit': () => {
+    const t = today();
+    const cur = store.t.recovery_logs.find((r) => r.date === t)?.steps;
+    openSheet('Steps today', `<form class="form" data-form="steps">
+      <label>Steps<input type="number" name="steps" min="0" max="200000" inputmode="numeric" required value="${cur ?? ''}" autocomplete="off"></label>
+      <p class="small muted" style="margin:0">Or sync them automatically from your iPhone: tap <b>Sync from iPhone</b> on the Steps row.</p>
+      <div class="form-error" role="alert"></div>
+      <button class="btn primary block">Save</button>
+    </form>`, {
+      steps: (f) => {
+        store.upsertByDate('recovery_logs', t, { steps: f.steps === '' ? null : Number(f.steps) });
+        const goal = store.profile().steps_goal;
+        toast(Number(f.steps) >= goal ? '👟 Step goal hit · +20 pts' : 'Steps saved');
+        rerender();
+        return null;
+      },
+    });
+  },
   'how-points': () => {
     const p = store.profile();
     const w = weekPoints(store.t, p, weekStart(today()), today());
@@ -130,9 +153,10 @@ export const actions = {
         <tr><td>Each day you drink ${p.water_oz} oz of water</td><td class="num"><b>${POINTS.dailyGoal}</b></td></tr>
         <tr><td>Each day you eat ${p.protein_g} g of protein</td><td class="num"><b>${POINTS.dailyGoal}</b></td></tr>
         <tr><td>Each night you sleep ${fmtH(p.sleep_h)}</td><td class="num"><b>${POINTS.dailyGoal}</b></td></tr>
+        <tr><td>Each day you walk ${p.steps_goal.toLocaleString()} steps</td><td class="num"><b>${POINTS.dailyGoal}</b></td></tr>
       </tbody></table></div>
       <p class="small muted">The most you can score this week is <b>${w.maxPoints}</b>. Reach ${Math.round(WIN_SHARE * 100)}% (<b>${w.goalPoints}</b>) to win the week. Change your goals in Settings (the ME button).</p>
-      <div class="panel small num">This week: workouts ${b.workouts} · minutes ${b.minutes} · water ${b.water} · protein ${b.protein} · sleep ${b.sleep} = <b>${w.points}</b></div>`);
+      <div class="panel small num">This week: workouts ${b.workouts} · minutes ${b.minutes} · water ${b.water} · protein ${b.protein} · sleep ${b.sleep} · steps ${b.steps} = <b>${w.points}</b></div>`);
   },
 };
 export { fmtMin };

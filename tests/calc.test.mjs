@@ -154,3 +154,11 @@ test('unit conversion round-trips', () => {
   assert.equal(fromDisplayWeight('', 'lb'), null);
   assert.equal(toDisplayDistance(null, 'mi'), null);
 });
+
+test('week stats include steps (days with a step count only)', () => {
+  const t = { workouts: [], workout_exercises: [], sets: [], cardio: [], body_metrics: [],
+    recovery_logs: [{ date: '2026-11-16', steps: 8000 }, { date: '2026-11-17', steps: 12000 }, { date: '2026-11-18', sleep_hours: 7 }, { date: '2026-11-23', steps: 99999 }] };
+  const w = weekStats(t, '2026-11-16', 3);
+  assert.deepEqual([w.steps_total, w.avg_steps, w.steps_days], [20000, 10000, 2]);
+  assert.equal(weekStats(t, '2026-11-16', 3, '2026-11-16').steps_total, 8000);
+});
