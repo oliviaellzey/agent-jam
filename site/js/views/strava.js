@@ -80,7 +80,7 @@ export function card() {
 export const actions = {
   'strava-connect': () => {
     if (!strava.configured) {
-      openSheet('Connect Strava', '<p>Strava isn\'t set up on this website yet.</p><p class="small muted">Add your Strava API keys in Netlify (see "Connect Strava" in the README), then redeploy.</p><button class="btn block" data-action="close-sheet">OK</button>');
+      openSheet('Connect Strava', '<p>Strava isn\'t set up on this website yet.</p><p class="small muted">Add your Strava API keys in your hosting settings (see "Connect Strava" in the README), then redeploy.</p><button class="btn block" data-action="close-sheet">OK</button>');
       return;
     }
     location.href = '/api/strava/login';

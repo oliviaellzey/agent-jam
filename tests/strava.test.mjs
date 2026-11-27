@@ -11,12 +11,13 @@ const cookieValue = (res, name) => {
   return c ? decodeURIComponent(c.split(';')[0].slice(name.length + 1)) : null;
 };
 
-test('cookie encryption round-trips and rejects tampering or the wrong key', () => {
-  const t = seal({ a: 1 }, 'k');
-  assert.deepEqual(unseal(t, 'k'), { a: 1 });
-  assert.equal(unseal(t, 'other'), null);
-  assert.equal(unseal(`${t.slice(0, -2)}xx`, 'k'), null);
-  assert.equal(unseal('', 'k'), null);
+test('cookie encryption round-trips and rejects tampering or the wrong key', async () => {
+  const t = await seal({ a: 1 }, 'k');
+  assert.deepEqual(await unseal(t, 'k'), { a: 1 });
+  assert.equal(await unseal(t, 'other'), null);
+  assert.equal(await unseal(`${t.slice(0, -2)}xx`, 'k'), null);
+  assert.equal(await unseal('', 'k'), null);
+  assert.equal(await unseal('!!!not base64', 'k'), null);
 });
 
 test('status reports when Strava is not configured', async () => {
@@ -88,7 +89,7 @@ test('callback rejects a wrong state, cancelled access and missing activity perm
 });
 
 test('expired tokens are refreshed and the new cookie is sent back', async () => {
-  const old = seal({ access: 'OLD', refresh: 'R0', exp: 1, athlete: null }, env.SESSION_SECRET);
+  const old = await seal({ access: 'OLD', refresh: 'R0', exp: 1, athlete: null }, env.SESSION_SECRET);
   let usedToken;
   const fakeStrava = async (url, opts = {}) => {
     if (url.endsWith('/oauth/token')) return Response.json({ access_token: 'NEW', refresh_token: 'R2', expires_at: Date.now() / 1000 + 3600 });
@@ -98,7 +99,7 @@ test('expired tokens are refreshed and the new cookie is sent back', async () =>
   const res = await handle(req('/api/strava/activities', { cookie: `pulse_strava=${old}` }), { env, fetchImpl: fakeStrava });
   assert.equal(res.status, 200);
   assert.equal(usedToken, 'Bearer NEW');
-  assert.equal(unseal(cookieValue(res, 'pulse_strava'), env.SESSION_SECRET).refresh, 'R2');
+  assert.equal((await unseal(cookieValue(res, 'pulse_strava'), env.SESSION_SECRET)).refresh, 'R2');
 });
 
 test('activities without a session is refused', async () => {

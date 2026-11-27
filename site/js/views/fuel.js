@@ -117,7 +117,7 @@ function mealSheet(m = null, { snap = false } = {}) {
   const slot = m?.slot || (hour < 11 ? 'Breakfast' : hour < 15 ? 'Lunch' : hour < 21 ? 'Dinner' : 'Snack');
   const showAi = !m;
   const aiBlock = !showAi ? '' : ai.configured === false
-    ? `<div class="panel small muted">✨ AI estimates aren't set up on this site yet. Once an Anthropic API key is added in Netlify (see the README), you can snap a photo here and the numbers fill in automatically.</div>`
+    ? `<div class="panel small muted">✨ AI estimates aren't set up on this site yet. Once an Anthropic API key is added in your site's hosting settings (see the README), you can snap a photo here and the numbers fill in automatically.</div>`
     : `<div class="panel ai-box">
         <div class="k-label">✨ Estimate with AI</div>
         <label class="photo-pick${snap ? ' big' : ''}"><input type="file" accept="image/*" data-meal-photo hidden><span id="photo-preview">📷 Add a photo</span></label>

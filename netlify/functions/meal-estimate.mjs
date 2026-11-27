@@ -4,8 +4,8 @@
 //   GET  /api/meal-estimate   → { configured }
 //   POST /api/meal-estimate   { description?, image?: { media_type, data (base64) } }
 //
-// Uses Claude through Anthropic's official SDK. Needs ANTHROPIC_API_KEY in Netlify's
-// environment variables. Photos are sent to Anthropic only to make the estimate.
+// Uses Claude through Anthropic's official SDK. Needs ANTHROPIC_API_KEY in the host's environment
+// variables (Cloudflare Pages or Netlify). Photos are sent to Anthropic only to make the estimate.
 
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -69,11 +69,11 @@ export function cleanEstimate(e) {
  * @param {Request} req
  * @param {{ env?: object, client?: object }} [deps] injectable for tests
  */
-export async function handle(req, { env = process.env, client } = {}) {
+export async function handle(req, { env = globalThis.process?.env ?? {}, client } = {}) {
   const configured = Boolean(env.ANTHROPIC_API_KEY);
   if (req.method === 'GET') return json({ configured });
   if (req.method !== 'POST') return json({ error: 'Not found' }, 404);
-  if (!configured && !client) return json({ error: 'AI estimates aren\'t set up on this site yet. Add ANTHROPIC_API_KEY in Netlify.', configured: false }, 503);
+  if (!configured && !client) return json({ error: 'AI estimates aren\'t set up on this site yet. Add ANTHROPIC_API_KEY in your hosting settings (Cloudflare Pages or Netlify).', configured: false }, 503);
 
   let body;
   try { body = await req.json(); } catch { return json({ error: 'Send JSON' }, 400); }
@@ -107,7 +107,7 @@ export async function handle(req, { env = process.env, client } = {}) {
     if (!text) return json({ error: 'No estimate came back. Try again.' }, 502);
     return json({ estimate: cleanEstimate(JSON.parse(text)), model: response.model });
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) return json({ error: 'The Anthropic API key in Netlify isn\'t valid.' }, 502);
+    if (err instanceof Anthropic.AuthenticationError) return json({ error: 'The Anthropic API key in your hosting settings isn\'t valid.' }, 502);
     if (err instanceof Anthropic.RateLimitError) return json({ error: 'Too many estimates right now. Try again in a minute.' }, 429);
     if (err instanceof Anthropic.BadRequestError) return json({ error: `The estimate request was refused: ${err.message}` }, 502);
     if (err instanceof Anthropic.APIError) return json({ error: 'The AI service had a problem. Try again shortly.' }, 502);
@@ -117,5 +117,5 @@ export async function handle(req, { env = process.env, client } = {}) {
   }
 }
 
-export default (req) => handle(req);
+export default (req) => handle(req); // Netlify (Cloudflare uses functions/api/meal-estimate.js)
 export const config = { path: '/api/meal-estimate' };

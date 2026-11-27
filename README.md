@@ -47,16 +47,37 @@ npm run e2e
 
 This runs the browser tests for every main flow, including logging a 5-exercise repeat workout in 4 taps, dashboard load time with 2 years of data, export → import round trip, offline loading, and an accessibility check (labels and WCAG AA contrast on every screen in both themes). They use Playwright with Chromium; if Playwright isn't installed, install it once with `npx playwright install chromium`.
 
-## Put it online (Netlify)
+## Put it online
 
-The site is plain files in `site/`, plus two small server-side files: one for Strava and one for AI meal estimates (`netlify/functions/`). Netlify installs their one dependency (Anthropic's SDK) automatically. Connect the GitHub repository in Netlify (**Add new project → Import an existing project → GitHub**). `netlify.toml` already sets the publish folder and functions folder, and there's no build command. Every push to `main` redeploys.
+The site is plain files in `site/` plus two small server-side files, one for Strava and one for AI meal estimates. Their single dependency is Anthropic's SDK, which the host installs automatically.
+
+### Cloudflare Pages (recommended, free)
+
+1. Sign up at https://dash.cloudflare.com (the free plan is fine).
+2. Go to **Workers & Pages → Create → Pages → Connect to Git**, allow access to your GitHub account, and pick this repository.
+3. Build settings: **Framework preset** None, **Build command** empty, **Build output directory** `site`. Click **Save and Deploy**.
+4. You get an address like `https://your-project.pages.dev`. Every push to `main` publishes automatically.
+5. Under the project's **Settings → Variables and Secrets**, add your keys as **Secret** (encrypted) values, then publish again from **Deployments → Retry deployment**:
+   - `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `SESSION_SECRET` (Strava)
+   - `ANTHROPIC_API_KEY` (AI meal estimates)
+   - `SITE_PASSWORD` (optional, but recommended: a `.pages.dev` site is public, so this keeps strangers and your API credit safe. You type it once per device.)
+
+The functions live in `functions/` (Cloudflare's format) and reuse the code in `netlify/functions/`; the optional password gate is `functions/_middleware.js`.
+
+### Netlify (alternative)
+
+Connect the repository in Netlify (**Add new project → Import an existing project → GitHub**). `netlify.toml` sets everything; there's no build command. Netlify's free plan charges credits per publish, so batch your changes.
+
+### Moving hosts
+
+Your logs live in your browser and are tied to the site's address. Before switching, open the old site and go to **ME → Export backup**, then on the new site go to **ME → Import backup**. Also update Strava's callback domain and the link in your Apple Health Shortcut.
 
 ### Connect Strava
 
 Strava's API requires a Strava subscription.
 
-1. Create an API application at https://www.strava.com/settings/api. Set **Website** to your Netlify address, and **Authorization Callback Domain** to the domain only (e.g. `your-site.netlify.app`).
-2. In Netlify, under **Project configuration → Environment variables**, add `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` and `SESSION_SECRET` (any long random text). Then redeploy.
+1. Create an API application at https://www.strava.com/settings/api. Set **Website** to your site's address, and **Authorization Callback Domain** to the domain only (e.g. `your-project.pages.dev`).
+2. In your host's settings (Cloudflare: **Settings → Variables and Secrets**), add `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` and `SESSION_SECRET` (any long random text). Then publish again.
 3. On the site, tap **Connect** and approve on Strava. Your last year of activities imports, and new ones sync when you open Pulse (at most every 30 minutes). Activities matching a workout you logged yourself on the same day are linked, not duplicated, and your edits are kept on future syncs.
 
 To get Apple Watch workouts in, let the Strava iPhone app read workouts from Apple Health.
@@ -70,10 +91,10 @@ Step-by-step instructions, with a copy button for your link, are in the site: **
 ### Turn on AI meal estimates
 
 1. Create an API key at https://platform.claude.com (**API keys → Create key**) and add a payment method. API use is billed by Anthropic separately from any Claude subscription.
-2. In Netlify, under **Project configuration → Environment variables**, add `ANTHROPIC_API_KEY` with that key, then redeploy.
+2. In your host's settings, add `ANTHROPIC_API_KEY` with that key, then publish again.
 3. In Pulse, go to **Fuel → 📷 Snap a meal**, add a photo and/or a description, and tap **Estimate nutrition**.
 
-Estimates use Claude Opus 5.5 at low effort through Anthropic's official SDK, with automatic fallback to another model if a request is declined. A typical meal costs about one to two US cents. You can set a monthly spending limit in the Anthropic Console. Anyone who can open your site can use the button, so keep the site private (or turn on the password) while the key is set.
+Estimates use Claude Opus 5.5 at low effort through Anthropic's official SDK, with automatic fallback to another model if a request is declined. A typical meal costs about one to two US cents. You can set a monthly spending limit in the Anthropic Console. Anyone who can open your site can use the button, so set `SITE_PASSWORD` while the key is set.
 
 ### Install on your phone
 
@@ -94,8 +115,10 @@ site/                    the website (published as-is)
   js/charts.js           SVG line/bar charts with readouts and table views
   js/seed.js, demo.js    default exercise library and templates; demo data
   js/views/*.js          one module per screen
-netlify/functions/strava.mjs   Strava sign-in and activity fetching
+netlify/functions/strava.mjs   Strava sign-in and activity fetching (runs on Netlify and Cloudflare)
 netlify/functions/meal-estimate.mjs   AI meal estimates (needs ANTHROPIC_API_KEY)
+functions/               Cloudflare Pages adapters + optional password gate (_middleware.js)
+lib/password-gate.mjs    the password gate (off unless SITE_PASSWORD is set)
 tests/*.test.mjs         unit tests (node --test)
 tests/e2e/*.e2e.mjs      browser tests (Playwright)
 ```
@@ -113,4 +136,4 @@ tests/e2e/*.e2e.mjs      browser tests (Playwright)
 | Zod | shared validation in `store.js` |
 | Vitest | Node's built-in test runner |
 
-The trade-off is that data lives on one device unless you export and import. TypeScript, lint and format tooling would add dependencies, so they're left out for now. Single-password login is ready on the `password-gate` branch for if the site ever goes public.
+The trade-off is that data lives on one device unless you export and import. TypeScript, lint and format tooling would add dependencies, so they're left out for now. An optional single-password login protects the site when `SITE_PASSWORD` is set (Cloudflare Pages).

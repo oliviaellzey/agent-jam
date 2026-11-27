@@ -11,31 +11,44 @@
 // Tokens are kept in an encrypted, HttpOnly cookie (AES-256-GCM), so there is
 // no database and the page's JavaScript can never read them.
 
-import crypto from 'node:crypto';
-
 const STRAVA = 'https://www.strava.com';
 const COOKIE = 'pulse_strava';
 const STATE_COOKIE = 'pulse_strava_state';
 const MAX_PAGES = 5; // 5 × 200 activities per sync
 
-// ---- cookie encryption ----------------------------------------------------
-const keyFrom = (secret) => crypto.createHash('sha256').update(secret).digest();
+// Web Crypto (standard in browsers, Node 20+, Netlify and Cloudflare): no Node-only APIs,
+// so the same file runs on any of those hosts.
+const subtle = globalThis.crypto.subtle;
+const enc = new TextEncoder();
+const dec = new TextDecoder();
 
-export function seal(data, secret) {
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', keyFrom(secret), iv);
-  const body = Buffer.concat([c.update(JSON.stringify(data), 'utf8'), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64url');
+const toB64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const randomHex = (n) => [...globalThis.crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function keyFrom(secret) {
+  const hash = await subtle.digest('SHA-256', enc.encode(secret));
+  return subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-export function unseal(token, secret) {
+/** Encrypt data for the cookie: base64url(iv ‖ ciphertext+tag), AES-256-GCM. */
+export async function seal(data, secret) {
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const body = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(secret), enc.encode(JSON.stringify(data))));
+  const out = new Uint8Array(12 + body.length);
+  out.set(iv); out.set(body, 12);
+  return toB64url(out);
+}
+
+/** Decrypt a cookie; null if it was tampered with, made with another key, or is garbage. */
+export async function unseal(token, secret) {
   try {
-    const raw = Buffer.from(token, 'base64url');
-    const d = crypto.createDecipheriv('aes-256-gcm', keyFrom(secret), raw.subarray(0, 12));
-    d.setAuthTag(raw.subarray(12, 28));
-    return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'));
+    const raw = fromB64url(token);
+    if (raw.length < 29) return null;
+    const plain = await subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, await keyFrom(secret), raw.subarray(12));
+    return JSON.parse(dec.decode(plain));
   } catch {
-    return null; // tampered, wrong key, or garbage
+    return null;
   }
 }
 
@@ -90,7 +103,7 @@ async function tokenRequest(params, env, fetchImpl) {
  * @param {Request} req
  * @param {{ env?: object, fetchImpl?: typeof fetch }} [deps] injectable for tests
  */
-export async function handle(req, { env = process.env, fetchImpl = fetch } = {}) {
+export async function handle(req, { env = globalThis.process?.env ?? {}, fetchImpl = fetch } = {}) {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/api\/strava\/?/, '');
   const configured = Boolean(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET && env.SESSION_SECRET);
@@ -102,16 +115,16 @@ export async function handle(req, { env = process.env, fetchImpl = fetch } = {})
 
   if (route === 'status') {
     if (!configured) return json({ configured: false, connected: false });
-    const s = unseal(readCookie(req, COOKIE) || '', env.SESSION_SECRET);
+    const s = await unseal(readCookie(req, COOKIE) || '', env.SESSION_SECRET);
     return json({ configured: true, connected: Boolean(s), athlete: s?.athlete ?? null });
   }
 
   if (!configured) {
-    return json({ error: 'Strava is not set up on this site yet. Add STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET and SESSION_SECRET in Netlify.' }, 503);
+    return json({ error: 'Strava is not set up on this site yet. Add STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET and SESSION_SECRET in your hosting settings (Cloudflare Pages or Netlify).' }, 503);
   }
 
   if (route === 'login' && req.method === 'GET') {
-    const state = crypto.randomBytes(16).toString('hex');
+    const state = randomHex(16);
     const p = new URLSearchParams({
       client_id: env.STRAVA_CLIENT_ID, redirect_uri: redirectUri, response_type: 'code',
       approval_prompt: 'auto', scope: 'read,activity:read_all', state,
@@ -141,7 +154,7 @@ export async function handle(req, { env = process.env, fetchImpl = fetch } = {})
         status: 302,
         headers: [
           ['Location', '/?strava=connected#today'],
-          ['Set-Cookie', cookie(COOKIE, seal(session, env.SESSION_SECRET), url, 60 * 60 * 24 * 180)],
+          ['Set-Cookie', cookie(COOKIE, await seal(session, env.SESSION_SECRET), url, 60 * 60 * 24 * 180)],
           ['Set-Cookie', cookie(STATE_COOKIE, '', url, 0)],
         ],
       });
@@ -151,14 +164,14 @@ export async function handle(req, { env = process.env, fetchImpl = fetch } = {})
   }
 
   // Everything below needs a signed-in session.
-  let session = unseal(readCookie(req, COOKIE) || '', env.SESSION_SECRET);
+  let session = await unseal(readCookie(req, COOKIE) || '', env.SESSION_SECRET);
   if (!session) return json({ error: 'Not connected to Strava' }, 401);
   const setCookies = [];
   if (session.exp - 60 < Date.now() / 1000) {
     try {
       const t = await tokenRequest({ refresh_token: session.refresh, grant_type: 'refresh_token' }, env, fetchImpl);
       session = { ...session, access: t.access_token, refresh: t.refresh_token, exp: t.expires_at };
-      setCookies.push(['Set-Cookie', cookie(COOKIE, seal(session, env.SESSION_SECRET), url, 60 * 60 * 24 * 180)]);
+      setCookies.push(['Set-Cookie', cookie(COOKIE, await seal(session, env.SESSION_SECRET), url, 60 * 60 * 24 * 180)]);
     } catch {
       return json({ error: 'Strava access expired. Please connect again.' }, 401, { 'Set-Cookie': cookie(COOKIE, '', url, 0) });
     }
@@ -190,6 +203,6 @@ export async function handle(req, { env = process.env, fetchImpl = fetch } = {})
   return json({ error: 'Not found' }, 404);
 }
 
-export default (req) => handle(req);
+export default (req) => handle(req); // Netlify (Cloudflare uses functions/api/strava/[[path]].js)
 
 export const config = { path: '/api/strava/*' };
