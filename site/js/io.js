@@ -36,7 +36,7 @@ export function buildCsvs(store) {
     'pulse-strength-sets.csv': toCsv(['date', 'workout_id', 'workout', 'exercise', 'muscle_group', 'set', 'weight_kg', `weight_${wu}`, 'reps', 'rpe', 'workout_rpe', 'workout_minutes', 'notes'], setRows),
     'pulse-cardio.csv': toCsv(['date', 'workout_id', 'name', 'activity', 'minutes', 'distance_km', `distance_${du}`, 'avg_hr', 'rpe', 'strava_id', 'notes'], cardioRows),
     'pulse-body.csv': toCsv(['date', 'weight_kg', `weight_${wu}`, 'waist_cm', 'other_cm'], byDate(t.body_metrics).map((b) => [b.date, r2(b.weight_kg), r2(toDisplayWeight(b.weight_kg, wu)), r2(b.waist_cm), b.other_json])),
-    'pulse-recovery.csv': toCsv(['date', 'sleep_hours', 'resting_hr', 'hrv_ms', 'feel_1_to_5'], byDate(t.recovery_logs).map((r) => [r.date, r.sleep_hours, r.resting_hr, r.hrv_ms, r.feel_score])),
+    'pulse-recovery.csv': toCsv(['date', 'sleep_hours', 'resting_hr', 'hrv_ms', 'feel_1_to_5', 'steps'], byDate(t.recovery_logs).map((r) => [r.date, r.sleep_hours, r.resting_hr, r.hrv_ms, r.feel_score, r.steps])),
     'pulse-meals.csv': toCsv(['date', 'meal', 'name', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'source', 'description'], byDate(t.meals).map((m) => [m.date, m.slot, m.name, m.kcal, m.protein_g, m.carbs_g, m.fat_g, m.fiber_g, m.source, m.description])),
     'pulse-water.csv': toCsv(['date', 'oz'], byDate(t.water).map((w) => [w.date, w.oz])),
     'pulse-exercises.csv': toCsv(['id', 'name', 'type', 'muscle_group', 'archived'], t.exercises.map((e) => [e.id, e.name, e.type, e.muscle_group, e.archived])),

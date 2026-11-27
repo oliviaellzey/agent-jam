@@ -11,6 +11,7 @@ import { sparkline, COLORS } from '../charts.js';
 import { openSheet } from '../ui.js';
 import { draftInProgress } from './log.js';
 import { noticeHtml } from './strava.js';
+import { noticeHtml as healthNotice } from './health-sync.js';
 import { glassesToGo } from './fuel.js';
 
 function goalRow(key, name, color, valueHtml, value, max, left, right, hit) {
@@ -54,6 +55,7 @@ export function render() {
   const empty = !store.t.workouts.length;
 
   return `<div data-dashboard>
+  ${healthNotice()}
   ${noticeHtml()}
   ${d ? `<div class="notice"><span class="ico" aria-hidden="true">⏸</span><span>Workout in progress${d.name ? `: ${esc(d.name)}` : ''}</span><a class="act" href="#log">Resume</a></div>` : ''}
   <section class="score${pts.won ? ' won' : ''}" aria-label="Weekly scoreboard">
@@ -104,6 +106,7 @@ export function render() {
   <div class="rows">
     ${goalRow('water', 'Hydration', 'var(--water)', `${Math.round(water)} <span class="of">/ ${p.water_oz} oz</span>`, water, p.water_oz, `${pts.waterDays}/7 days this week`, `<button class="link-btn" data-action="water" data-oz="8">+8 oz</button> · ${glassesToGo(p.water_oz - water)}`, water >= p.water_oz)}
     ${goalRow('protein', 'Protein', 'var(--food)', `${Math.round(protein)} <span class="of">/ ${p.protein_g} g</span>`, protein, p.protein_g, `${pts.proteinDays}/7 days this week`, `<button class="link-btn" data-action="meal-new">Add meal</button>`, protein >= p.protein_g)}
+    ${goalRow('steps', 'Steps', 'var(--green)', `${(night?.steps ?? 0).toLocaleString()} <span class="of">/ ${p.steps_goal.toLocaleString()}</span>`, night?.steps ?? 0, p.steps_goal, night?.steps != null ? 'from Apple Health or logged' : 'not synced yet today', '<button class="link-btn" data-action="health-setup">Sync from iPhone</button>', (night?.steps ?? 0) >= p.steps_goal)}
     ${goalRow('sleep', 'Sleep', 'var(--sleep)', `${night?.sleep_hours != null ? fmtH(night.sleep_hours) : '—'} <span class="of">/ ${fmtH(p.sleep_h)}</span>`, night?.sleep_hours ?? 0, p.sleep_h, `${pts.sleepDays}/7 nights this week`, '<a class="link-btn" href="#recover/sleep">Log sleep</a>', night?.sleep_hours != null && night.sleep_hours >= p.sleep_h)}
   </div>
 

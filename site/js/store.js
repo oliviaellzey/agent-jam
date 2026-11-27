@@ -27,6 +27,7 @@ export const DEFAULT_PROFILE = {
   fiber_g: 25,
   calories_kcal: 2200,
   sleep_h: 7.5,
+  steps_goal: 10000,
   theme: 'dark',
   show_streak: true,
 };
@@ -67,6 +68,7 @@ const VALIDATE = {
     fiber_g: reqNum(r.fiber_g ?? DEFAULT_PROFILE.fiber_g, 'Fiber per day', { min: 1, max: 150 }),
     calories_kcal: reqNum(r.calories_kcal, 'Calories per day', { min: 800, max: 8000 }),
     sleep_h: reqNum(r.sleep_h, 'Sleep per night', { min: 4, max: 12 }),
+    steps_goal: reqNum(r.steps_goal ?? DEFAULT_PROFILE.steps_goal, 'Steps per day', { min: 500, max: 100000, int: true }),
     theme: ['dark', 'light', 'system'].includes(r.theme) ? r.theme : 'dark',
     show_streak: r.show_streak !== false,
   }),
@@ -119,6 +121,7 @@ const VALIDATE = {
     resting_hr: optNum(r.resting_hr, 'Resting heart rate', { min: 25, max: 200, int: true }),
     hrv_ms: optNum(r.hrv_ms, 'HRV', { min: 1, max: 300 }),
     feel_score: optNum(r.feel_score, 'How you feel', { min: 1, max: 5, int: true }),
+    steps: optNum(r.steps, 'Steps', { min: 0, max: 200000, int: true }),
   }),
   templates: (r) => ({
     name: optStr(r.name, 120) || fail('Template name is required'),

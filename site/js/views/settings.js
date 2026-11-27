@@ -5,6 +5,7 @@ import { units, GOAL_LABELS } from '../fmt.js';
 import { GOALS, MUSCLE_GROUPS } from '../store.js';
 import { render as rerender, go } from '../app.js';
 import { exportPanel, dataActions } from './data-io.js';
+import { card as healthCard } from './health-sync.js';
 
 let showArchived = false;
 let libFilter = '';
@@ -36,7 +37,7 @@ function profileForm() {
       <div class="field">Distance unit${seg('distance_unit', [['mi', 'mi'], ['km', 'km']], p.distance_unit)}</div>
     </div>
     <details class="more">
-      <summary>Daily goals: minutes, hydration, nutrition, sleep</summary>
+      <summary>Daily goals: minutes, hydration, nutrition, sleep, steps</summary>
       <div class="two">
         <label>Minutes per week<input type="number" name="minutes_target" min="10" max="3000" step="10" inputmode="numeric" required value="${p.minutes_target}"></label>
         <label>Hydration per day (oz)<input type="number" name="water_oz" min="8" max="300" inputmode="numeric" required value="${p.water_oz}"></label>
@@ -52,6 +53,9 @@ function profileForm() {
       <div class="two">
         <label>Fiber per day (g)<input type="number" name="fiber_g" min="1" max="150" inputmode="numeric" required value="${p.fiber_g}"></label>
         <label>Sleep per night (hours)<input type="number" name="sleep_h" min="4" max="12" step="0.25" inputmode="decimal" required value="${p.sleep_h}"></label>
+      </div>
+      <div class="two">
+        <label>Steps per day<input type="number" name="steps_goal" min="500" max="100000" step="500" inputmode="numeric" required value="${p.steps_goal}"></label>
       </div>
     </details>
     <div class="field">Appearance${seg('theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match phone']], p.theme)}</div>
@@ -90,6 +94,8 @@ export function render(route) {
   return `<div class="page-head"><h1>Settings</h1></div>
   <h2 class="section-title">Goal & profile</h2>
   ${profileForm()}
+  <h2 class="section-title">Apple Health</h2>
+  ${healthCard()}
   <h2 class="section-title">Exercises</h2>
   <div class="card card-row"><div class="grow"><h3>Exercise library</h3><div class="small muted">${store.t.exercises.filter((e) => !e.archived).length} exercises · add, rename or archive</div></div>
     <a class="btn" href="#settings/exercises">Manage</a></div>
@@ -117,7 +123,7 @@ export function mount(route) {
         store.update('profile', p.id, {
           goal: f.goal, weekly_target: f.weekly_target, weight_unit: f.weight_unit, distance_unit: f.distance_unit,
           target_weight_kg: targetKg, minutes_target: f.minutes_target, water_oz: f.water_oz, protein_g: f.protein_g,
-          calories_kcal: f.calories_kcal, carbs_g: f.carbs_g, fat_g: f.fat_g, fiber_g: f.fiber_g, sleep_h: f.sleep_h, theme: f.theme, show_streak: f.show_streak === 'on',
+          calories_kcal: f.calories_kcal, carbs_g: f.carbs_g, fat_g: f.fat_g, fiber_g: f.fiber_g, sleep_h: f.sleep_h, steps_goal: f.steps_goal, theme: f.theme, show_streak: f.show_streak === 'on',
         });
         applyTheme(f.theme);
         toast('Saved');

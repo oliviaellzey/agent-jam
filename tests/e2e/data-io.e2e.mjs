@@ -15,7 +15,8 @@ test('load sample data, export JSON, delete everything, import: identical data',
   // add a couple of edge cases: notes with commas/quotes, measurements json
   await p.evaluate(async () => {
     const { store } = await import('/js/data.js');
-    store.update('workouts', store.t.workouts[0].id, { notes: 'Felt "great", PR day' });
+    const strength = store.t.workouts.find((w) => store.t.workout_exercises.some((we) => we.workout_id === w.id));
+    store.update('workouts', strength.id, { notes: 'Felt "great", PR day' });
     store.upsertByDate('body_metrics', '2026-01-05', { waist_cm: 86, other_json: { hips: 98 } });
     await store.flush();
   });

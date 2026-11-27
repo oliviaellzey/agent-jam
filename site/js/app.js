@@ -16,9 +16,10 @@ import * as settings from './views/settings.js';
 import * as cardio from './views/cardio.js';
 import * as stravaView from './views/strava.js';
 import * as sleep from './views/sleep.js';
+import * as healthSync from './views/health-sync.js';
 
 // Modules with actions/start-up but no page of their own.
-const HELPERS = [cardio, stravaView, sleep];
+const HELPERS = [cardio, stravaView, sleep, healthSync];
 
 // route name → [module, tab to highlight]
 export const ROUTES = {
@@ -61,6 +62,7 @@ export function go(hash) {
 }
 
 function route() {
+  healthSync.handleLink(); // a link from the Apple Health Shortcut lands on Today
   const prev = current;
   current = parseHash(location.hash);
   const changed = prev.name !== current.name || prev.arg !== current.arg;
@@ -96,6 +98,7 @@ initSheet();
 
 async function start() {
   await initData();
+  healthSync.handleLink();
   for (const [mod] of Object.values(ROUTES)) await mod.init?.();
   current = parseHash(location.hash);
   ROUTES[current.name][0].enter?.(current);
