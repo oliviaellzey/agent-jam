@@ -1,7 +1,8 @@
 /**
- * After `vite build`: (1) copy index.html to 404.html so deep links like
- * /company/cardiosense work on static hosts, and (2) fail the build if any
- * company data leaked into the public files.
+ * After `vite build`: (1) fail the build if any company data leaked into the
+ * public files, and (2) only when SPA_404=1 (GitHub Pages), copy index.html to
+ * 404.html so deep links work there. Cloudflare Pages and Netlify route every
+ * path to index.html themselves; on Cloudflare a 404.html would turn that off.
  */
 import { copyFileSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -9,7 +10,7 @@ import { parseCsvRecords } from '../src/lib/csv.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = join(root, 'dist');
-copyFileSync(join(dist, 'index.html'), join(dist, '404.html'));
+if (process.env.SPA_404 === '1') copyFileSync(join(dist, 'index.html'), join(dist, '404.html'));
 
 const files: string[] = [];
 const walk = (d: string) => readdirSync(d).forEach((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : files.push(join(d, f))));
@@ -23,4 +24,4 @@ if (leaks.length) {
   console.error(`✖ Company data found in the public build (${leaks.length} matches), e.g. "${leaks[0]}". Do not bundle data/.`);
   process.exit(1);
 }
-console.log(`✔ Build checked: no company data in ${files.length} public files. 404.html written.`);
+console.log(`✔ Build checked: no company data in ${files.length} public files.${process.env.SPA_404 === '1' ? ' 404.html written.' : ''}`);

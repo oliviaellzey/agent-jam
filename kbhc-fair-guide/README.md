@@ -60,14 +60,27 @@ npm run typecheck && npm run lint
 
 ## Set up for real (one time)
 
-1. **Supabase.** Create a project (free tier). In the SQL editor, run `supabase/migrations/20261201000000_init.sql`.
-2. **Sign-up rule.** Dashboard → Authentication → Hooks → *Before User Created* → Postgres → `public.hook_before_user_created`.
-3. **Email codes.** Authentication → Email Templates → *Magic Link*: include `{{ .Token }}` so the email contains the 6-digit code (e.g. "Your code is {{ .Token }}"). Set the OTP length to 6 if it isn't already.
-4. **Email sender.** Supabase's built-in sender is for testing only. Add a custom SMTP provider (Resend or Brevo) under Authentication → SMTP, add the sending domain's SPF and DKIM records, and send test codes to several Kellogg inboxes early.
-5. **Sessions.** Keep refresh tokens long-lived (default) so students stay signed in for 30+ days.
-6. **Environment.** Copy `.env.example` to `.env` and fill in the project URL, anon key and service-role key. Never commit `.env`; the service-role key is only for the import script.
-7. **Import the data.** `npm run data:import`.
-8. **Hosting (Netlify, because this repo is private).** New site from this repo, **Base directory `kbhc-fair-guide`** (the repo root hosts another site). `netlify.toml` sets the build and the single-page redirect. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables. If the repo becomes public or a paid GitHub plan is available, GitHub Pages also works (the build writes `404.html` for deep links).
+### Supabase
+1. Create a project at supabase.com (free plan). Save the database password somewhere safe.
+2. **SQL Editor → New query**: paste all of `supabase/migrations/20261201000000_init.sql` and run it.
+3. **Authentication → Auth Hooks → Before User Created**: choose Postgres, schema `public`, function `hook_before_user_created`. This is the rule that only lets Kellogg emails sign up.
+4. **Authentication → Sign In / Providers → Email**: keep Email on, set **Email OTP Length = 6**.
+5. **Authentication → Emails → Templates**: in both **Confirm signup** (first sign-in) and **Magic Link** (later sign-ins), put the code in the email, e.g. `Your KBHC Fair Guide code is {{ .Token }}`.
+6. **Authentication → Emails → SMTP Settings**: turn on custom SMTP with your sender (Resend: host `smtp.resend.com`, port `465`, user `resend`, password = Resend API key; Brevo: `smtp-relay.brevo.com`, port `587`). Add the sender's SPF/DKIM DNS records for your domain, and send test codes to a few Kellogg inboxes.
+7. **Authentication → Rate Limits**: raise "emails sent per hour" (it defaults to 30 with custom SMTP) to cover launch day, e.g. 300.
+8. **Authentication → URL Configuration**: set Site URL to your site's address.
+9. **Project Settings → API Keys**: copy the project URL, the publishable (or legacy anon) key, and the secret (or legacy service_role) key.
+
+### Import the data (on your computer)
+Copy `.env.example` to `.env`, fill in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (the secret key; never commit `.env`), then run `npm install` and `npm run data:import`.
+
+### Hosting on Cloudflare Pages (free, recommended)
+1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**, pick this repo.
+2. Production branch: the branch holding this code. Framework preset: Vite (or none). **Root directory: `kbhc-fair-guide`**. Build command: `npm run build`. Output directory: `dist`.
+3. Environment variables (Production): `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable key). `.node-version` pins Node 22.
+4. Save and deploy. Every push redeploys. With no `404.html`, Cloudflare serves the app for deep links like `/company/cardiosense`; `public/_headers` sets security headers.
+
+Other hosts: Netlify uses `netlify.toml` (base directory `kbhc-fair-guide`). GitHub Pages needs `SPA_404=1 npm run build` so a `404.html` is written for deep links.
 
 ## Updating company data (organizers; no code)
 
