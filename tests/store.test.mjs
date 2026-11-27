@@ -157,3 +157,14 @@ test('fuel goals: new profile fields default for older saves; meals keep macros 
   assert.equal(store.insert('meals', { date: '2026-11-20', name: 'Apple' }).source, 'manual');
   assert.throws(() => store.insert('meals', { date: '2026-11-20', name: 'X', fiber_g: -1 }), /Fiber/);
 });
+
+test('a profile saved before newer goals existed loads with their defaults filled in', async () => {
+  const old = { id: 1, goal: 'general', weekly_target: 4, weight_unit: 'lb', distance_unit: 'mi', minutes_target: 150, water_oz: 84, protein_g: 110, calories_kcal: 2200, sleep_h: 7.5, theme: 'dark', show_streak: true, created_at: 'x', updated_at: 'x' };
+  const { store, adapter } = await fresh({ profile: [old] });
+  const p = store.profile();
+  assert.equal(p.steps_goal, 10000);
+  assert.equal(p.carbs_g, 275);
+  assert.equal(p.weekly_target, 4); // existing values kept
+  await store.flush();
+  assert.equal(adapter.data.profile[0].steps_goal, 10000); // and saved
+});

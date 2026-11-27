@@ -192,6 +192,8 @@ export function createStore(adapter, { now = () => new Date().toISOString(), onE
       const data = await adapter.load();
       for (const n of TABLES) { t[n] = Array.isArray(data[n]) ? data[n] : []; index(n); }
       if (!t.profile.length) store.insert('profile', { ...DEFAULT_PROFILE });
+      // Profiles saved before a goal existed (e.g. steps_goal) get its default filled in.
+      else if (Object.keys(DEFAULT_PROFILE).some((k) => !(k in t.profile[0]))) store.update('profile', t.profile[0].id, {});
       return store;
     },
 
